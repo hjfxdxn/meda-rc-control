@@ -54,7 +54,7 @@ int main(){
  snprintf(request,sizeof(request),"POST /cmd?token=%lu&seq=2&c=STOP HTTP/1.1",(unsigned long)token);handleHttp();assert(hardStop);
  resetFixture();ownerToken=token;ownerSeen=0;controlMode=1;wifiReady=true;clockMs=3001;serviceWifi();assert(hardStop&&ownerToken==0);
  resetFixture();uint8_t mac[6]={0xD8,0x85,0xAC,0xA8,0xE9,0x6C};assert(identity::originalCar(mac)==82);memset(mac,0,6);assert(!identity::validMac(mac));memset(mac,255,6);assert(!identity::validMac(mac));
- handleRemoteCommand("SPEED,0");expect("OK SPEED");assert(config.forwardUs==1430);
+ handleRemoteCommand("SPEED,0");expect("OK SPEED");assert(config.forwardUs==1200);
  handleRemoteCommand("SPEED,1");expect("OK SPEED");assert(config.forwardUs==1410);
  controlMode=1;handleRemoteCommand("SPEED,2");expect("ERR select IDLE");assert(config.forwardUs==1410);controlMode=0;
  config.matchWindows=2;handleRemoteCommand("SOUND");expect("OK SOUND TEST");

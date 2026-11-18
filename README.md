@@ -1,63 +1,26 @@
-# MEDA RC Control — UNO R4 WiFi Test Programs
+# MEDA RC Control
 
-Bench tests and a car 82 autonomous 150 m development sketch. The sensor and PWM tests have browser interfaces; the sound-triggered ESC test runs autonomously. Upload one `.ino` sketch at a time to the Arduino UNO R4 WiFi. Uploading another sketch replaces the program on the board.
+按车号与竞赛项目选择程序。每个 Arduino 草图目录包含该版本需要的头文件，上传后将替换板上原有程序。
 
-Vehicle records: [Steering calibration](STEERING_CALIBRATION.md) and [ESC configuration and calibration](ESC_CALIBRATION.md). ESC parameters must be verified separately for each car.
+## 按车号查找
 
-| Test | Arduino sketch | Browser interface | Serial baud rate |
+| 车号 | 拔河 | 150 m 自走 | 自由竞技 |
 |---|---|---|---|
-| Microphone + HC-SR04 | [microphone_test.ino](microphone_test/microphone_test.ino) | [sensor_monitor.html](microphone_test/sensor_monitor.html) | 115200 |
-| Sound-triggered ESC reverse test | [start_test.ino](start_test/start_test.ino) | Serial Monitor | 115200 |
-| ESC + steering servo PWM | [pwm_bench_test.ino](pwm_bench_test/pwm_bench_test.ino) | [control_panel.html](pwm_bench_test/control_panel.html) | 115200 |
-| 150 m development (sound start, motor enabled) | [race_150m.ino](race_150m/race_150m.ino) | [Wi-Fi setup](race_150m/README.md) | 115200 |
+| [81 号车](cars/81/README.md) | [tug_car_81](tug_car_81/tug_car_81.ino) | [race_150m_car_81](race_150m_car_81/README.md) | 暂无专用程序 |
+| [82 号车](cars/82/README.md) | [tug_car_82](tug_car_82/tug_car_82.ino) | [race_150m_car_82](race_150m_car_82/README.md) | 暂无专用程序 |
+| [83 号车](cars/83/README.md) | 暂无专用程序 | [race_150m_car_83](race_150m_car_83/README.md) | [Jetson + UNO 视觉程序](projects/free_competition/car83/README.md) |
 
-## Getting started
+## 按项目查找
 
-1. Download and extract this repository using **Code → Download ZIP**, or clone it with Git.
-2. Install **Arduino UNO R4 Boards** in Arduino IDE. Select **UNO R4 WiFi** and the appropriate serial port, then open and upload the desired `.ino` sketch.
-3. Close the Arduino IDE Serial Monitor and Serial Plotter to release the serial port.
-4. Open the corresponding local HTML file in desktop Chrome or Edge. Click the connection button and select the board. Download the HTML file first; the GitHub file preview does not run the interface.
-5. Disconnect the serial port in the browser before uploading a different sketch.
+- [拔河](projects/tug_of_war/README.md) — 81、82 号车的声音启动与牵引程序。
+- [150 m 自走](projects/race_150m/README.md) — 81、82、83 号车独立配置与旧开发版本。
+- [自由竞技](projects/free_competition/car83/README.md) — 83 号车的 Jetson 视觉、UNO 串口控制、模拟画面与手册。
+- [公共硬件测试](HARDWARE_TESTS.md) — 麦克风、超声波、串口、PWM 与 Wi-Fi 调试。
 
-## Microphone and ultrasonic sensor wiring
+## 当前状态
 
-Disconnect power before wiring. Follow the labels printed on each module and connect both modules to the Arduino ground.
+自由竞技目录收录 11 月 13 日的开发程序。新教习场规则要求的电子音起步、一时停止、信号灯、徐行和禁止驶入仍需整合与验证，详见[规则适配记录](projects/free_competition/car83/docs/RULES_UPDATE_ZH.md)。
 
-| Module | Module pin | UNO R4 WiFi |
-|---|---|---|
-| Microphone (5V-compatible module with AO/DO outputs) | VCC / + | 5V |
-| Microphone | GND / G | GND |
-| Microphone | AO | A0 |
-| Microphone | DO | D7 |
-| HC-SR04 | VCC | 5V |
-| HC-SR04 | GND | GND |
-| HC-SR04 | Trig | D9 |
-| HC-SR04 | Echo | D11 |
+83 号车的 150 m 版本保存了旧配置（转向中位 1700 µs、电调中位 1515 µs），视觉版本使用后续标定（1822 µs、1545 µs）。上传前核对所选项目及标定记录。
 
-A/B recognition of the supplied RA0020 reference sounds is available; see [recognition setup and limitations](microphone_test/README.md). Keep `ra0020_classifier.h` beside the sketch when uploading.
-
-The onboard LED indicates the latched START result. The microphone DO value is diagnostic only.
-
-The ultrasonic sensor uses its default GPIO mode and takes measurements at least 250 ms apart. `Distance_cm:-1` means no measurement is available or the echo timed out; it must not be interpreted as a clear path. Microphone peak-to-peak voltage is not a decibel measurement. Audio is sampled in 256 ms blocks, with gaps for processing, serial output, and ultrasonic measurements (up to 40 ms for an echo). The displayed DO value is the state at the instant of the serial report, so brief sounds may be missed. The distance alert in the browser does not control the vehicle.
-
-Reference: [HC-SR04 V2020 manual](https://akizukidenshi.com/goodsaffix/hc-sr04_v20.pdf).
-
-## PWM bench test
-
-See the [CAL2 calibration panel guide](pwm_bench_test/README.md) for expanded slider scales, editable ESC neutral, and car-specific steering limits. Upload the updated sketch before using the updated HTML panel.
-
-Connect the steering signal to D5 and the ESC signal to D6, with a common ground. Power the servo and ESC according to their specifications; do not power them from Arduino GPIO pins. Lift the driven wheels before applying power.
-
-The pulse widths in the sketch come from the course example and are not measured calibration values for your vehicle. Neutral is not a verified brake command. The program requests neutral at the end of a test. Disconnect ESC power when necessary to stop the test.
-
-Existing calibration records are available in [STEERING_CALIBRATION.md](STEERING_CALIBRATION.md).
-
-## Validation status
-
-The A/B sensor sketch compiled successfully for UNO R4 WiFi (Renesas UNO core 1.6.0). The browser interface passed JavaScript syntax, parsing, and A/B/Unknown display checks. Offline audio feature checks are documented in [the recognition guide](microphone_test/README.md). Microphone playback, sampling timing, and hardware integration remain unverified.
-
-## Sound-triggered ESC test
-
-See [start_test instructions](start_test/README.md). Keep `ra0020_classifier.h` beside the sketch. This version adds experimental A/B modulation diagnostics while either matching start tone still triggers the motor. The pulse remains **1580 us (reverse)** for **2000 ms**, followed by a **1530 us neutral request**. Each reset permits only one start. Send `x` or `n` to cancel. Lift the driven wheels during testing.
-
-This sketch controls only the ESC on D6. It does not initialize the steering servo, and ultrasonic distance does not stop the motor. The latest A/B diagnostic version compiled successfully for UNO R4 WiFi: 63,304 bytes flash and 14,452 bytes global RAM. The latest classification and reverse sequence still require hardware verification.
+公共标定记录见 [ESC](ESC_CALIBRATION.md) 与 [转向](STEERING_CALIBRATION.md)。83 号车视觉实验的后续记录见[项目内标定表](projects/free_competition/car83/docs/STEERING_CALIBRATION.md)。

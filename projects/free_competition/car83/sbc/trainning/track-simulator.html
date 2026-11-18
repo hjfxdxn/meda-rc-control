@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car 83 · Track simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172126;background:white;font:15px system-ui,sans-serif}canvas{display:block;width:100vw;height:calc(100dvh - 94px)}footer{height:94px;padding:10px 3vw;background:#eff3f3;display:flex;align-content:center;align-items:center;gap:9px;flex-wrap:wrap}button,select{font:inherit;padding:6px 10px}output{font:14px monospace}body.clean footer{display:none}body.clean canvas{height:100dvh}button:focus-visible,select:focus-visible{outline:3px solid #167389}
+</style>
+<canvas aria-label="Simulated vehicle camera view of a black track on white ground"></canvas>
+<footer><strong>Car 83</strong>
+<select aria-label="Test scene" id="scene"><option value="course">Three-fork course</option><option value="straight">Straight</option><option value="curve">Curve</option><option value="early">Sign before fork</option><option value="fork">Fork with sign</option><option value="unsigned">Unsigned fork</option><option value="lost">Lost line</option><option value="finish">Finish bars</option></select>
+<select aria-label="Arrow direction" id="sign"><option>right</option><option>left</option></select>
+<button id="play">Start</button><button id="reset">Reset</button><button id="clean">Clean view (H)</button><button id="full">Fullscreen</button>
+<output id="info"></output><small>Space: play/pause · ← →: move camera · C: center · H: controls</small></footer>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const scene=document.querySelector('#scene'), sign=document.querySelector('#sign');
+const play=document.querySelector('#play'), info=document.querySelector('#info');
+const held=new Set();
+let time=0, offset=0, running=false, last=0;
+function course(t){
+  const section=Math.floor(t/12);
+  if(section>=3)return {kind:'finish',phase:0};
+  const phase=t%12;
+  return {kind:phase<3?'straight':phase<6?'early':phase<10?'unsigned':'exit',phase,direction:['right','left','right'][section]};
+}
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  }
+  ctx.setTransform(canvas.width/1000,0,0,canvas.height/750,0,0);
+  ctx.fillStyle='white';ctx.fillRect(0,0,1000,750);
+  const item=scene.value==='course'?course(time):{kind:scene.value,phase:time%12};
+  const kind=item.kind, direction=item.direction||sign.value;
+  const center=500-offset, joint=scene.value==='course'?320+Math.max(0,item.phase-6)*50:400;
+  ctx.strokeStyle='#080808';ctx.lineWidth=34;ctx.lineCap='butt';ctx.lineJoin='round';
+  if(kind!=='lost'){
+    ctx.beginPath();ctx.moveTo(center,750);
+    if(kind==='fork'||kind==='unsigned'){
+      ctx.lineTo(center,joint);ctx.lineTo(center-255,85);
+      ctx.moveTo(center,joint);ctx.lineTo(center+255,85);
+    }else{
+      const bend=kind==='curve'?210*Math.cos(time*.5):kind==='exit'?(direction==='left'?-1:1)*140*(12-item.phase)/2:0;
+      ctx.bezierCurveTo(center,480,center+bend,300,center+bend,70);
+    }
+    ctx.stroke();
+  }
+  if(kind==='early'||kind==='fork'){
+    ctx.save();ctx.translate(175-offset,175);ctx.strokeStyle='black';ctx.lineWidth=4;ctx.strokeRect(-80,-70,160,140);
+    ctx.scale(direction==='left'?-1:1,1);ctx.fillStyle='black';ctx.beginPath();
+    [[-56,-12],[6,-12],[6,-32],[57,0],[6,32],[6,12],[-56,12]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.closePath();ctx.fill();ctx.restore();
+  }
+  if(kind==='finish'){ctx.fillStyle='black';for(const y of [540,600])ctx.fillRect(10-offset,y,980,16)}
+  info.textContent=kind+' · camera '+Math.round(offset)+' · '+time.toFixed(1)+' s';
+}
+function setRunning(value){running=value;play.textContent=running?'Pause':'Start'}
+function reset(){time=0;offset=0;setRunning(false);draw()}
+function frame(now){
+  const dt=last?Math.min((now-last)/1000,.08):0;last=now;
+  offset=Math.max(-230,Math.min(230,offset+dt*210*(Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft')))));
+  if(running){time+=dt;if(scene.value==='course'&&time>=36){time=36;setRunning(false)}}
+  draw();requestAnimationFrame(frame);
+}
+play.onclick=()=>setRunning(!running);scene.onchange=reset;document.querySelector('#reset').onclick=reset;
+const clean=()=>document.body.classList.toggle('clean');
+document.querySelector('#clean').onclick=clean;
+document.querySelector('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'&&['ArrowUp','ArrowDown'].includes(e.key))return;
+  if(['ArrowRight','ArrowLeft','Space'].includes(e.code))e.preventDefault();
+  held.add(e.code);if(e.repeat)return;
+  if(e.code==='Space')setRunning(!running);
+  if(e.code==='KeyH')clean();if(e.code==='KeyC')offset=0;
+});
+addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',()=>held.clear());
+requestAnimationFrame(frame);
+</script></html>

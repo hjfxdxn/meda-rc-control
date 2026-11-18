@@ -1,0 +1,69 @@
+# Steering calibration
+
+Record each car separately. Values are RC servo command pulse widths in microseconds (us), not steering angles. Left and right refer to the vehicle's direction of travel.
+
+## Calibration records
+
+| Car number | Center (us) | Left limit (us) | Right limit (us) | Left offset (us) | Right offset (us) | Date | Status |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| 81 | 1449 | 1200 | 1660 | -249 | +211 | 2026-10-09 | User-reported measurements; loaded driving verification pending |
+| 82 | 1550 | 1150 | 1950 | -400 | +400 | 2026-10-09 | User-reported measurements; loaded driving verification pending |
+| 83 | 1700 | 1150 | 1950 | -550 | +250 | 2026-10-09 | User-reported measurements; center alignment and loaded driving verification pending |
+| 83 | 1822 | 1150 | 1950 | -672 | +128 | 2026-11-13 | Updated center; endpoints retained from October |
+
+## Car 81
+
+- Use **1449 us** as the recorded steering center, subject to confirming that the front wheels point straight.
+- Treat **1200 us** and **1660 us** as the reported travel boundaries. Mechanical clearance and a suitable operating margin have not been verified.
+- Do not replace the center with the endpoint average of 1430 us solely to make the range symmetrical. The linkage may have asymmetric travel around the straight-ahead position.
+- Relative to 1449 us, the available reported travel is 249 us to the left and 211 us to the right.
+- A future car-specific controller should map each side separately and clamp the final pulse to the recorded limits (or narrower verified operating limits).
+
+Example mapping for a normalized steering command `position` from -1 (left) through 0 (center) to +1 (right):
+
+```cpp
+constexpr int kCar81SteeringCenterUs = 1449;
+constexpr int kCar81SteeringLeftLimitUs = 1200;
+constexpr int kCar81SteeringRightLimitUs = 1660;
+
+// Clamp position to [-1, 1] before applying this mapping.
+// Negative position uses the left span; positive position uses the right span.
+const float pulseUs = kCar81SteeringCenterUs + position *
+    (position < 0.0f ? 249.0f : 211.0f);
+```
+
+## Current bench-panel settings
+
+This document records measurements; it does not change the sketch's startup defaults or add automatic car-profile selection.
+
+For car 81, apply a center of **1449 us** in the panel. With the current symmetric slider, a scale of **2.10 us per 1%** gives a full-travel range of **1239–1659 us**, inside the reported boundaries. This leaves only 1 us below the reported right boundary and is not a verified mechanical safety margin; start with a smaller scale when checking clearance.
+
+Do not use the panel's full **4.0** scale on car 81: center 1449 us with a symmetric 400 us offset would request **1049–1849 us**, beyond both reported boundaries.
+
+The panel's applied center lasts only until Arduino resets. Keep this record when uploading or reconnecting, and reapply the center as needed.
+
+## Car 82
+
+- Use **1550 us** as the recorded steering center, subject to confirming that the front wheels point straight.
+- The reported left and right boundaries are **1150 us** and **1950 us**.
+- Their arithmetic midpoint is exactly **1550 us**; travel is symmetric at **-400 us / +400 us** relative to center. Endpoint symmetry alone does not establish straight-ahead alignment.
+- On the current bench panel, center **1550 us** and scale **4.0 us per 1%** map full travel to **1150–1950 us**. This reaches the reported boundaries with no additional operating margin; begin at a smaller scale and verify mechanical clearance.
+- Mechanical clearance, a suitable operating margin, and loaded straight-line driving remain unverified.
+- Do not use these settings on car 81, whose travel boundaries are narrower and asymmetric.
+
+Example mapping for a normalized steering command `position` from -1 (left) through 0 (center) to +1 (right):
+
+```cpp
+constexpr int kCar82SteeringCenterUs = 1550;
+constexpr int kCar82SteeringLeftLimitUs = 1150;
+constexpr int kCar82SteeringRightLimitUs = 1950;
+
+// Clamp position to [-1, 1] before applying this mapping.
+const float pulseUs = kCar82SteeringCenterUs + position * 400.0f;
+```
+
+## Car 83
+
+The November bench measurement places straight ahead at 1822 us, superseding 1700 us. The October endpoints, 1150 us left and 1950 us right, give separate spans of 672 us and 128 us. Present linkage clearance at those endpoints and loaded steering remain unverified.
+
+The vision bench maps each side independently, reaching the endpoint at a request magnitude of 12 degrees. A zero or invalid request returns to center. Mechanical free play was reported, but first-motion thresholds on each side and reversal backlash have not been measured.
