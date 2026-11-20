@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 from time import monotonic
 from race_state import RaceState
-from track_vision import analyze, analyze_request
+from track_vision import analyze_request
 from vision_serial import UsbSerial, encode
 
 
@@ -25,11 +25,22 @@ def main():
     parser.add_argument("--live", action="store_true", help="Open a live preview window")
     parser.add_argument("--serial-port", help="Send vision requests to a UNO over USB")
     parser.add_argument("--speed-mm-s", type=int, default=0, help="Requested speed for a valid path")
+    parser.add_argument("--yolo-model", type=Path, help="Local course-trained YOLO .pt or TensorRT .engine")
+    parser.add_argument("--yolo-conf", type=float, default=0.5)
+    parser.add_argument("--yolo-imgsz", type=int, default=640)
+    parser.add_argument("--yolo-device", default=None, help="For example 0 or cpu")
     args = parser.parse_args()
     if not 0 <= args.speed_mm_s <= 1000:
         parser.error("--speed-mm-s must be between 0 and 1000")
     if args.serial_port and not args.live:
         parser.error("--serial-port requires --live")
+    detector = None
+    if args.yolo_model:
+        from yolo_signs import YoloSigns
+        try:
+            detector = YoloSigns(args.yolo_model, args.yolo_conf, args.yolo_imgsz, args.yolo_device)
+        except (ImportError, ValueError) as exc:
+            parser.error(str(exc))
     link = None
     if args.serial_port:
 
@@ -47,13 +58,27 @@ def main():
             if not ok:
                 raise SystemExit("Camera did not return a frame")
         if not args.live:
-            marked, status = analyze(frame)
+            detections = detector.detect(frame) if detector else None
+            marked, status, _ = analyze_request(frame, sign_detections=detections)
+            if detections is not None:
+                from yolo_signs import draw_detections
+                draw_detections(marked, detections)
             print(status)
             save(args.output, frame, marked)
             return
         cv2.namedWindow(title, cv2.WINDOW_NORMAL)
         while ok:
-            marked, _, request = analyze_request(frame, requested_speed, race)
+            started = monotonic()
+            detections = detector.detect(frame) if detector else None
+            marked, _, request = analyze_request(frame, requested_speed, race, detections)
+            if detections is not None:
+                from yolo_signs import draw_detections
+                draw_detections(marked, detections)
+                cv2.putText(marked, "YOLO signs: arrow control; other signs display only",
+                            (6, 102), cv2.FONT_HERSHEY_SIMPLEX, .45, (0, 130, 255), 1)
+            # Never transmit a motion request calculated from a slow inference.
+            if monotonic() - started > 0.25:
+                request = ("unknown", "lost", 0, 0)
             arrow, route, steer, speed = request
             valid = route == "follow" or (route in ("left", "right") and route == arrow)
             if not valid:

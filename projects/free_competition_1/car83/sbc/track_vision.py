@@ -65,7 +65,7 @@ def finish_marker(ink):
     return any(.012*h <= b[0]-a[-1] <= .09*h for a,b in zip(bars,bars[1:]))
 
 
-def analyze_request(frame, cruise_mm_s=0, race=None):
+def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None):
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     # Limit ink detection to the light sheet or display surface.
     bright = cv2.inRange(gray, max(115, int(np.percentile(gray, 90)) - 65), 255)
@@ -78,7 +78,7 @@ def analyze_request(frame, cruise_mm_s=0, race=None):
     ink = cv2.inRange(gray, 0, 90) & surface
     contours, _ = cv2.findContours(ink, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     signs = []
-    for c in contours:
+    for c in (contours if sign_detections is None else []):
         if cv2.contourArea(c) < 50:
             continue
         direction = arrow_direction(c)
@@ -90,6 +90,13 @@ def analyze_request(frame, cruise_mm_s=0, race=None):
         _, arrow, (x, y, w, h) = max(signs)
         cv2.rectangle(marked, (x,y), (x+w,y+h), (0,165,255), 2)
         ink[y:y+h, x:x+w] = 0
+    if sign_detections is not None:
+        from yolo_signs import select_arrow
+        # YOLO is authoritative in this mode, including no detection/conflict.
+        arrow = select_arrow(sign_detections)
+        for detection in sign_detections:
+            x1, y1, x2, y2 = detection.box
+            ink[y1:y2, x1:x2] = 0
     rows = scan_track(ink)
     fork = sum(len(c) == 2 for _, c in rows[5:]) >= 2
     route = "lost" if not rows else "follow"

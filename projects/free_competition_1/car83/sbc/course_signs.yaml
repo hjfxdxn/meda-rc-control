@@ -1,0 +1,13 @@
+# Dataset root is supplied at training time or changed to an absolute path.
+path: ./datasets/course_signs
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: arrow_left
+  1: arrow_right
+  2: stop
+  3: traffic_red
+  4: traffic_green
+  5: slow
+  6: no_entry

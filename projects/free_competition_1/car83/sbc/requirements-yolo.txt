@@ -1,0 +1,3 @@
+# Verified on the school's Jetson with NVIDIA PyTorch 2.5 / CUDA 12.6.
+# Install in the cloned environment with --no-deps; retain NVIDIA dependencies.
+ultralytics==8.4.135
