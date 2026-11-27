@@ -23,6 +23,8 @@ def main():
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--live", action="store_true", help="Open a live preview window")
+    parser.add_argument("--prediction-px", type=int, default=80,
+                        help="Maximum display-only path extension in pixels (0 disables)")
     parser.add_argument("--serial-port", help="Send vision requests to a UNO over USB")
     parser.add_argument("--speed-mm-s", type=int, default=0, help="Requested speed for a valid path")
     parser.add_argument("--yolo-model", type=Path, help="Local course-trained YOLO .pt or TensorRT .engine")
@@ -30,6 +32,8 @@ def main():
     parser.add_argument("--yolo-imgsz", type=int, default=640)
     parser.add_argument("--yolo-device", default=None, help="For example 0 or cpu")
     args = parser.parse_args()
+    if not 0 <= args.prediction_px <= 160:
+        parser.error("--prediction-px must be between 0 and 160")
     if not 0 <= args.speed_mm_s <= 1000:
         parser.error("--speed-mm-s must be between 0 and 1000")
     if args.serial_port and not args.live:
@@ -47,10 +51,10 @@ def main():
         link = UsbSerial(args.serial_port)
     sequence = 0
     next_send = 0
-    race = RaceState()
+    race = RaceState(preview=link is None)
     requested_speed = 0
     key_speed = args.speed_mm_s or 1000
-    title = "Car 83 camera | F: race start | Space: stop | S: save | Q: quit"
+    title = "Car 83 camera | R: reset | F: start | Space: stop | S: save | Q: quit"
     camera = cv2.VideoCapture(args.camera, cv2.CAP_V4L2)
     try:
         for _ in range(8):
@@ -59,7 +63,8 @@ def main():
                 raise SystemExit("Camera did not return a frame")
         if not args.live:
             detections = detector.detect(frame) if detector else None
-            marked, status, _ = analyze_request(frame, sign_detections=detections)
+            marked, status, _ = analyze_request(frame, sign_detections=detections,
+                                               prediction_pixels=args.prediction_px)
             if detections is not None:
                 from yolo_signs import draw_detections
                 draw_detections(marked, detections)
@@ -70,7 +75,8 @@ def main():
         while ok:
             started = monotonic()
             detections = detector.detect(frame) if detector else None
-            marked, _, request = analyze_request(frame, requested_speed, race, detections)
+            marked, _, request = analyze_request(frame, requested_speed, race, detections,
+                                                  prediction_pixels=args.prediction_px)
             if detections is not None:
                 from yolo_signs import draw_detections
                 draw_detections(marked, detections)
@@ -103,6 +109,13 @@ def main():
                 return
             if key == 32:
                 requested_speed = 0
+            if key in (ord('r'), ord('R')):
+                requested_speed = 0
+                if link:
+                    link.write(encode(sequence, ('unknown', 'lost', 0, 0)))
+                    sequence = (sequence + 1) % 65536
+                race = RaceState(preview=link is None)
+                next_send = 0
             if link and key in (ord("f"), ord("F"), 32):
                 if key == 32 or not valid or race.halt:
                     requested_speed = 0

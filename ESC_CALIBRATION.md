@@ -104,3 +104,16 @@ All three use an RC command signal, but their internal motor-drive PWM frequency
 ## 150 m development presets (2026-10-30)
 
 The WIFI4 sketch uses explicit car 82 settings independent of the controller board identity. Ultra Slow uses the recorded forward onset, 1430 us. Slow 1410 us and Normal 1380 us are editable proposed test values, not measured speeds or full-throttle calibration. Reverse onset 1580 us is prefilled. Neutral 1530 us comes from the previous bench program and remains provisional for car 82. Motor output is enabled for standalone sound-start trials. These presets do not replace the TBD neutral/calibration records above.
+
+## Car 83 follow-up (2026-11-27)
+
+Free competition 1 testing used 1545 us neutral and successively 1580, 1595 and
+1645 us forward requests. The user reported sustained powered rotation at the
+1545 us neutral request, not merely coasting. These settings are not validated.
+The previously recorded 1515 us midpoint is now being tested with a neutral-only
+sketch; it is still a candidate, not an established neutral interval. The last
+flashed sketch reports D6=1515 us and D5=1822 us continuously. Physical stopping
+has not yet been confirmed. Local competition sources use neutral/slow/cruise
+1515/1570/1615 us, pending validation and upload. The requested 1415 us reverse
+candidate is not implemented as reverse or braking. See the
+[detailed update and deployment record](projects/free_competition_1/car83/docs/UPDATE_20261127_ZH.md).

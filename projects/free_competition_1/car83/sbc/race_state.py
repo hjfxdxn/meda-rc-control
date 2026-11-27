@@ -2,7 +2,9 @@
 
 
 class RaceState:
-    def __init__(self):
+    def __init__(self, preview=False, legacy_finish=True):
+        self.preview = preview
+        self.legacy_finish = legacy_finish
         self.pending = None
         self.active = None
         self.recent = []
@@ -14,6 +16,10 @@ class RaceState:
         self.good_frames = 0
 
     def choose(self, arrow, fork, line, finish, now):
+        # A camera-only inspection session must recover after moving the camera.
+        # Terminal competition latches remain enabled by default for vehicle use.
+        if self.preview or not self.legacy_finish:
+            finish = False
         if self.halt:
             return self.halt
         self.finish_frames = self.finish_frames + 1 if finish else 0
@@ -22,7 +28,7 @@ class RaceState:
         if finish or self.halt:
             return self.halt or "lost"
 
-        if self.loss_since is not None and now - self.loss_since >= 10:
+        if not self.preview and self.loss_since is not None and now - self.loss_since >= 10:
             self.halt = "expired"
             return self.halt
         if self.active is None:

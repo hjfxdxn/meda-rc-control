@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Car 83 · Virtual UNO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b25;color:#e5edf5;font:16px system-ui}main{max-width:1300px;margin:auto;padding:24px}h1{margin:0 0 8px;font-size:28px}p{color:#a9bdcc;line-height:1.5}.grid{display:grid;grid-template-columns:2fr 1fr;gap:20px}.panel{background:#1b2b39;border:1px solid #344b5e;border-radius:14px;padding:18px}canvas{width:100%;background:white;border-radius:8px}button,input{font:inherit;padding:10px;border-radius:8px;border:1px solid #516a7e}button{background:#245a80;color:white;cursor:pointer;margin:4px}button.stop{background:#a42e42}button:disabled{opacity:.4;cursor:default}.badge{font-size:24px;font-weight:700;color:#61dbb1}dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}dt{color:#a9bdcc}dd{margin:0;text-align:right}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101b25;padding:12px;border-radius:8px;font-size:13px}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0}input{width:100px;background:#101b25;color:white}.legend{font-size:14px}#error{color:#ffb69f;min-height:24px}@media(max-width:850px){.grid{grid-template-columns:1fr}}
+</style><main>
+<h1>Car 83 / Closed-loop simulation</h1>
+<p>Rendered camera → Jetson YOLO + OpenCV → v2 commands → virtual UNO → vehicle pose → next camera frame. No physical USB connection.</p>
+<div class="grid"><section class="panel"><canvas id="map" width="628" height="471"></canvas>
+<p class="legend">Black: revised course without transverse colored lines · orange: simulated trajectory · blue: vehicle</p>
+<button id="sound">Simulate start sound</button><button id="stop" class="stop">Stop virtual car</button><button id="pose">Reset position</button>
+<p id="error"></p><h3>Jetson perception / camera generated from vehicle pose</h3>
+<img id="camera" width="640" height="480" style="width:100%;height:auto;background:#111;border-radius:8px" alt="Jetson perception preview">
+<button id="red">Signal: red</button><button id="green">Signal: green</button>
+<p>The car moves only from Jetson commands. Camera geometry changes with its actual simulated position and heading. There is no automatic snapping to the reference route. Orange is the resulting trajectory, not a prescribed animation.</p></section>
+<aside class="panel"><div id="status" class="badge">Connecting…</div><p id="connection"></p>
+<dl id="metrics"></dl><pre id="frame">Waiting for Jetson frames</pre>
+<h3>Approximate motion model</h3>
+<label>Cruise (m/s)<input id="cruise" type="number" value="0.30" min="0.01" max="2" step="0.01"></label>
+<label>Slow (m/s)<input id="slow" type="number" value="0.15" min="0.01" max="2" step="0.01"></label>
+<label>Wheelbase (m)<input id="wheelbase" type="number" value="0.26" min="0.1" max="0.6" step="0.01"></label>
+<button id="parameters">Apply parameters</button>
+<p>Drive levels: 0 neutral, 1 slow, 2 cruise. Speed and wheel angle are assumptions, not measured ESC/servo behavior. Map scale: 50 pixels/m.</p>
+<p>On the Jetson: R resets and recalibrates. The virtual microphone uses a fixed background RMS of 5 and threshold 13. The sound button becomes available at WAIT_SOUND.</p></aside></div></main>
+<script>
+const token='__TOKEN__',canvas=document.querySelector('#map'),ctx=canvas.getContext('2d');
+const $=s=>document.querySelector(s);
+async function action(action,extra={}){try{const r=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Simulator-Token':token},body:JSON.stringify({action,...extra})});const j=await r.json();if(!r.ok)throw Error(j.error||r.status);$('#error').textContent='';}catch(e){$('#error').textContent=e.message;}}
+$('#sound').onclick=()=>action('sound');$('#stop').onclick=()=>action('stop');$('#pose').onclick=()=>action('pose');
+$('#red').onclick=()=>action('light',{value:'traffic_red'});$('#green').onclick=()=>action('light',{value:'traffic_green'});
+$('#parameters').onclick=()=>action('parameters',{cruise:+$('#cruise').value,slow:+$('#slow').value,wheelbase:+$('#wheelbase').value});
+function path(fn,color,width){ctx.beginPath();fn();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.stroke();}
+let course=null;
+fetch('/course').then(r=>r.json()).then(c=>{course=c;canvas.width=c.width;canvas.height=c.height;});
+function draw(s){if(!course)return;ctx.clearRect(0,0,canvas.width,canvas.height);
+for(const road of course.roads)path(()=>road.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p)),'#111',7);
+ctx.font='12px system-ui';ctx.fillStyle='#486357';ctx.fillText('START',course.start.x-25,course.start.y-15);ctx.fillText('GOAL',course.goal[0]+5,course.goal[1]);
+for(const sign of course.signs){ctx.fillStyle='#44505b';ctx.fillText(sign.label,sign.x,sign.y);}
+if(s.trail.length>1)path(()=>s.trail.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p)),'#f28c28',3);
+ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.heading);ctx.fillStyle='#176ca8';ctx.fillRect(-10,-6,20,12);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(4,-4);ctx.lineTo(4,4);ctx.fill();ctx.restore();
+if(s.x<0||s.x>canvas.width||s.y<0||s.y>canvas.height){ctx.fillStyle='#c0392b';ctx.fillText('Vehicle outside map',20,canvas.height-10);}}
+let stoppedPolling=false;
+async function poll(){try{const r=await fetch('/state',{cache:'no-store'});if(!r.ok)throw Error('Server unavailable');const s=await r.json();draw(s);$('#status').textContent=s.state;$('#connection').textContent=s.connected?'Jetson TCP connected':'Waiting for Jetson TCP connection';$('#sound').disabled=s.state!=='WAIT_SOUND';$('#pose').disabled=s.state==='RUNNING';$('#frame').textContent=s.raw||'Waiting for Jetson frames';const rows=[['Steering',s.steer+'°'],['Drive level',s.drive],['D5 / D6',s.d5+' / '+s.d6+' µs'],['RMS / threshold',s.rms+' / '+s.threshold],['Calibration',s.calibration_remaining.toFixed(1)+' s'],['Command age',s.age===null?'—':s.age.toFixed(2)+' s'],['Distance',s.distance.toFixed(2)+' m'],['Accepted / rejected',s.accepted+' / '+s.rejected]];$('#metrics').replaceChildren(...rows.flatMap(([a,b])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;return[dt,dd];}));}catch(e){$('#status').textContent='SERVER DISCONNECTED';$('#connection').textContent=e.message;$('#sound').disabled=true;}finally{if(!stoppedPolling)setTimeout(poll,100);}}
+let imagePending=false;
+setInterval(()=>{if(!imagePending&&!stoppedPolling){imagePending=true;$('#camera').src='/preview.jpg?t='+Date.now();}},200);
+$('#camera').onload=$('#camera').onerror=()=>{imagePending=false;};
+window.addEventListener('pagehide',()=>{stoppedPolling=true;});poll();
+</script></html>

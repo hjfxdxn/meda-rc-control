@@ -1,6 +1,23 @@
 # Free competition 1 — Car 83 Jetson vision and UNO control
 
-This directory packages the November 13 control program and November 20 YOLO26n sign-detection updates. Read the [current rule adaptation record](docs/RULES_UPDATE_ZH.md) before preparing for the driving-school competition.
+Current status (2026-11-27): see the [daily change and deployment record](docs/UPDATE_20261127_ZH.md).
+The last flashed UNO firmware is **neutral-only diagnostic, D6=1515 us**; it cannot drive
+and is incompatible with competition telemetry. The local competition candidate uses
+neutral/slow/cruise **1515/1570/1615 us**, pending physical neutral validation and upload.
+The latest [serial recovery fixes](docs/SERIAL_RECOVERY.md) are local-only, not on Jetson.
+Earlier sign-only policy and threaded serial code were deployed before these final fixes.
+Full-course simulation and real-car stopping acceptance have NOT passed.
+
+This directory packages the original control program, trained YOLO26n sign detector,
+and the November 27 competition implementation. Start with the
+[competition program manual](docs/COMPETITION_PROGRAM.md) for adaptive sound start,
+traffic policy, wiring and commands. This implementation has software validation;
+real-course speed, stop distance and microphone acceptance remain pending.
+
+The new paired entry points are [competition_run.py](sbc/competition_run.py) and
+[car83_competition.ino](firmware/car83_competition/car83_competition.ino).
+They use **v2** serial frames. The older v1 preview/bench program below is retained
+for historical tests and must not be mixed with the new firmware.
 
 | Component | Entry point |
 |---|---|

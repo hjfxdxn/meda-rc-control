@@ -5,6 +5,7 @@ from time import monotonic
 
 import cv2
 import numpy as np
+from road_markings import detect_markings, separate_markings, draw_markings
 
 
 ARROW_WEIGHTS = np.load(Path(__file__).with_name("arrow_weights.npy"), allow_pickle=False)
@@ -40,19 +41,55 @@ def scan_track(mask):
         if h < height * .20 or area < height * width * .001 or y+h < height*.48:
             continue
         rows = []
-        for row in np.linspace(y+h*.92, y+h*.10, 15).astype(int):
+        for row in np.unique(np.linspace(y+h*.94, y+min(3, h*.02), 32).astype(int))[::-1]:
             xs = np.flatnonzero(labels[row, x:x+w] == i)
             runs = np.split(xs, np.flatnonzero(np.diff(xs) > 1)+1)
             centers = [x+int(run.mean()) for run in runs if 2 <= len(run) <= width*.35]
             rows.append((int(row), centers))
         trunk = sum(len(c) == 1 for _, c in rows[:5])
         valid = sum(len(c) in (1, 2) for _, c in rows)
-        if trunk < 4 or valid < 12:
+        if trunk < 4 or valid < len(rows)*.75:
             continue
         score = h * (valid / len(rows)) * min(1, area / (h*8))
         if score > best_score:
             best_score, best = score, rows
     return best
+
+
+def predict_path(path, shape, pixels=80):
+    """Short image-space tangent extension for display only, never steering."""
+    height, width = shape[:2]
+    if len(path) < 6 or pixels <= 0:
+        return []
+    points = np.asarray(path, dtype=float)
+    span = points[0, 1] - points[-1, 1]
+    if span < height*.20:
+        return []
+    far = points[-min(8, len(points)):]
+    if np.ptp(far[:, 1]) < 8:
+        return []
+    slope, intercept = np.polyfit(far[:, 1], far[:, 0], 1)
+    residual = np.sqrt(np.mean((far[:, 0]-(slope*far[:, 1]+intercept))**2))
+    if residual > max(4, width*.015) or abs(slope) > 3:
+        return []
+    x0, y0 = points[-1]
+    distance = min(float(pixels), height*.18, span*.40)
+    result = [(int(round(x0)), int(round(y0)))]
+    for dy in np.arange(2, distance+1, 2):
+        x, y = x0-slope*dy, y0-dy
+        if not (2 <= x < width-2 and 2 <= y < height-2):
+            break
+        result.append((int(round(x)), int(round(y))))
+    return result
+
+
+def draw_dashed_path(image, points):
+    """Draw equal-length dashes along a polyline in screen pixels."""
+    distance = 0.0
+    for a, b in zip(points, points[1:]):
+        if distance % 14 < 8:
+            cv2.line(image, a, b, (70, 230, 70), 3, cv2.LINE_AA)
+        distance += float(np.linalg.norm(np.subtract(b, a)))
 
 
 def finish_marker(ink):
@@ -65,7 +102,30 @@ def finish_marker(ink):
     return any(.012*h <= b[0]-a[-1] <= .09*h for a,b in zip(bars,bars[1:]))
 
 
-def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None):
+def transverse_junction(ink, rows):
+    """Find a visible near-horizontal T branch attached to the tracked trunk."""
+    if len(rows) < 8 or not all(c for _,c in rows[:5]):
+        return None
+    h,w = ink.shape
+    trunk = int(np.median([c[0] for _,c in rows[:5]]))
+    candidates = []
+    for y in range(max(2,rows[-1][0]-12),min(int(h*.65),rows[0][0]-int(h*.2))):
+        xs = np.flatnonzero(ink[y])
+        for run in np.split(xs,np.flatnonzero(np.diff(xs)>1)+1):
+            if len(run) < w*.25 or not run[0]+w*.08 < trunk < run[-1]-w*.08:
+                continue
+            # The stem must reach this bar from below, not be a disconnected object.
+            if np.mean(ink[y+2:min(h,y+24),max(0,trunk-3):trunk+4]>0) < .6:
+                continue
+            candidates.append((y,int(run[0]),int(run[-1])))
+    if not candidates:
+        return None
+    y,left,right = candidates[len(candidates)//2]
+    return trunk,y,left,right
+
+
+def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None, prediction_pixels=80,
+                    observation=None, direction_policy=None):
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     # Limit ink detection to the light sheet or display surface.
     bright = cv2.inRange(gray, max(115, int(np.percentile(gray, 90)) - 65), 255)
@@ -76,6 +136,8 @@ def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None):
         cv2.fillConvexPoly(surface, cv2.convexHull(np.vstack(large)), 255)
     surface = cv2.erode(surface, np.ones((7, 7), np.uint8))
     ink = cv2.inRange(gray, 0, 90) & surface
+    markings = detect_markings(frame, surface, sign_detections)
+    ink = separate_markings(ink, frame, markings)
     contours, _ = cv2.findContours(ink, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     signs = []
     for c in (contours if sign_detections is None else []):
@@ -99,6 +161,10 @@ def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None):
             ink[y1:y2, x1:x2] = 0
     rows = scan_track(ink)
     fork = sum(len(c) == 2 for _, c in rows[5:]) >= 2
+    junction = transverse_junction(ink, rows) if not fork else None
+    fork = fork or junction is not None
+    if direction_policy is not None:
+        arrow = direction_policy(arrow, rows, fork, junction, gray.shape)
     route = "lost" if not rows else "follow"
     if fork:
         route = arrow if arrow != "unknown" else "undecided"
@@ -107,18 +173,44 @@ def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None):
         route = race.choose(arrow, fork, usable, finish_marker(ink), monotonic())
     path = []
     for y, centers in rows:
+        if junction is not None and y <= junction[1]+4:
+            break
         for x in centers:
             cv2.circle(marked, (x,y), 3, (255,160,0), -1)
         if not centers or (len(centers) > 1 and route not in ("left","right")):
             break
-        path.append((centers[-1] if route == "right" else centers[0], y))
+        point = (centers[-1] if route == "right" else centers[0], y)
+        # Do not jump back to the other branch when the selected arm leaves view.
+        if path and abs(point[0]-path[-1][0]) > max(gray.shape[1]*.10, 3*abs(y-path[-1][1])):
+            break
+        path.append(point)
+    if junction is not None and path:
+        x,y,left,right = junction
+        path.append((x,y))
+        if route in ('left','right'):
+            endpoint = left+3 if route == 'left' else right-3
+            path.extend((int(px),y) for px in np.linspace(x,endpoint,12)[1:])
     if len(path) > 1:
         cv2.polylines(marked, [np.array(path, np.int32)], False, (0,210,0), 4)
+    if route in ("follow", "left", "right") and junction is None:
+        draw_dashed_path(marked, predict_path(path, gray.shape, prediction_pixels))
+    if route in ('left','right') and len(path)>3:
+        cv2.arrowedLine(marked,path[-4],path[-1],(0,240,0),4,tipLength=.35)
+        cv2.putText(marked,'SELECTED '+route.upper(),(6,184),cv2.FONT_HERSHEY_SIMPLEX,.6,(0,0,0),4)
+        cv2.putText(marked,'SELECTED '+route.upper(),(6,184),cv2.FONT_HERSHEY_SIMPLEX,.6,(0,240,0),1)
+    crossing = draw_markings(marked, markings, path)
+    cv2.putText(marked, "Solid: observed | Dashed: prediction (display only)",
+                (6, marked.shape[0]-10), cv2.FONT_HERSHEY_SIMPLEX, .42, (0,0,0), 3)
+    cv2.putText(marked, "Solid: observed | Dashed: prediction (display only)",
+                (6, marked.shape[0]-10), cv2.FONT_HERSHEY_SIMPLEX, .42, (255,255,255), 1)
     if route in ("follow", "left", "right") and len(path) < 4:
         route = "lost"
     status = f"Arrow: {arrow} | Track: {'fork' if fork else 'line' if rows else 'lost'} | Route: {route}"
-    cv2.putText(marked, status, (6,24), cv2.FONT_HERSHEY_SIMPLEX,.55,(0,0,0),4)
-    cv2.putText(marked, status, (6,24), cv2.FONT_HERSHEY_SIMPLEX,.55,(255,255,255),1)
+    if crossing:
+        status += ' | Marks: '+ '; '.join(crossing)
+    headline = status.split(' | Marks:')[0]
+    cv2.putText(marked, headline, (6,24), cv2.FONT_HERSHEY_SIMPLEX,.55,(0,0,0),4)
+    cv2.putText(marked, headline, (6,24), cv2.FONT_HERSHEY_SIMPLEX,.55,(255,255,255),1)
     if race is not None:
         memory = f"Next fork: {race.active or race.pending or 'none'}"
         cv2.putText(marked, memory, (6, 76), cv2.FONT_HERSHEY_SIMPLEX, .6, (0,0,0), 4)
@@ -134,6 +226,9 @@ def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None):
     wire_arrow = route if route in ("left", "right") else arrow
     wire_route = route if route not in ("finished", "expired") else "lost"
     request = (wire_arrow, wire_route, steer, cruise_mm_s if valid else 0)
+    if observation is not None:
+        observation.update(path=path, markings=markings, fork=fork, route=route,
+                           shape=gray.shape, rows=rows)
     return marked, status, request
 
 
