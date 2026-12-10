@@ -4,7 +4,7 @@
 
 Update, 2026-11-20: screen-camera adaptation and the focused 24-epoch continuation have completed. The latest checkpoint is included in [models](../models/README.md); see the [comparison and recovery record](FOCUS24_TRAINING_20261120.md). Camera-replay results are available, but independent real-course accuracy and end-to-end camera/control performance remain unverified. The earlier synthetic-only status below records the first training stage.
 
-As checked on 2026-11-20, the latest Ultralytics family is YOLO26. Start with YOLO26n for this 8 GB Orin Nano, then benchmark the complete camera pipeline on the actual device. An existing compatible course-trained YOLO11 model can also use this adapter. A ten-epoch synthetic run and held-out synthetic evaluation have now completed on the school Jetson; see [the training record](YOLO_TRAINING_20261120.md). Real-camera accuracy and end-to-end frame rate remain unverified.
+This project uses YOLO26n for the 8 GB Orin Nano; benchmark the complete camera pipeline on the actual device. An existing compatible course-trained YOLO11 model can also use this adapter. A ten-epoch synthetic run and held-out synthetic evaluation have now completed on the school Jetson; see [the training record](YOLO_TRAINING_20261120.md). Real-camera accuracy and end-to-end frame rate remain unverified.
 
 - [Official model catalog](https://docs.ultralytics.com/models/)
 - [Official Jetson deployment guide](https://docs.ultralytics.com/guides/nvidia-jetson/)

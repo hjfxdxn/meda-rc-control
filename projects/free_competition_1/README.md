@@ -2,7 +2,7 @@
 
 Official name: ライントレース教習場.
 
-[Official rules](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技1), read through the Chrome extension on 2026-11-20.
+[Official rules](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技1).
 
 ## Rules
 

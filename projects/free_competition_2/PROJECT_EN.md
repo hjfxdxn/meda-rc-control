@@ -16,8 +16,6 @@ The project is maintained separately from Free Competition 1's black-line follow
 
 ## 2. Competition constraints
 
-Source: [School Free Competition 2 page](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技2), read through the Chrome extension on 2026-12-04.
-
 | Item | Published requirement or unresolved detail |
 | --- | --- |
 | Travel distance | Nominally 15 m; declare the distance before the event and obtain judge approval. Do not change it after the competition starts. |

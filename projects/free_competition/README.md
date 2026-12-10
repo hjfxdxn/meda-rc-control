@@ -1,7 +1,5 @@
 # Free competitions: separate projects
 
-Rules reviewed through the Chrome extension on 2026-11-20.
-
 | Project | Objective | Implementation |
 |---|---|---|
 | [Competition 1: driving school](../free_competition_1/README.md) | Follow black tape and obey traffic signs | Existing car 83 vision and UNO development program |

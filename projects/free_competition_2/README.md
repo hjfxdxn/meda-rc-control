@@ -2,7 +2,7 @@
 
 Official name: チキチキチキンレース.
 
-[Official rules](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技2), read through the Chrome extension on 2026-11-20.
+[Official rules](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技2).
 
 Status (2026-12-10, summarizing tests on 2026-12-04): car 83's separate
 [precision stopping prototype](precision_stop/README.md) now includes real-photo
