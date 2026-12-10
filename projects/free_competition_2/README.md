@@ -4,7 +4,14 @@ Official name: チキチキチキンレース.
 
 [Official rules](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技2), read through the Chrome extension on 2026-11-20.
 
-Status: requirements and development plan only. No event-specific runnable controller, trained model or physical validation is included. Vehicle assignment is not assumed.
+Status (2026-12-10, summarizing tests on 2026-12-04): car 83's separate
+[precision stopping prototype](precision_stop/README.md) now includes real-photo
+YOLO fine-tuning, offline OpenCV seam ranging and local replay tools. The original
+24-epoch synthetic model received 24 additional real-photo fine-tuning epochs.
+See [measured results and limits](precision_stop/RESULTS_20261204.md).
+The revised cap2 capture/steering firmware compiles but has not been flashed or
+physically validated. Autonomous precision stopping remains unfinished.
+Photographs, recordings, annotations, datasets and weights are not included in this update.
 
 ## Rules
 
