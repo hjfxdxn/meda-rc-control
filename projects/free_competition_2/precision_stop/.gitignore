@@ -35,3 +35,15 @@ known_distance_predictions.json
 real_visual_comparison.json
 real_comparison.json
 capture_flash_verification.json
+precision_logs/
+deployment_backups/
+precision_deploy_manifest.json
+precision_flash_verification.json
+
+sunset_experiment*/
+
+phone_experiment*/
+phone_8462/
+
+autotrim_deploy_manifest.json
+photos_deploy_manifest.json
