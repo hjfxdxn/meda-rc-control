@@ -1,3 +1,5 @@
+**English** · [简体中文](C270_REFERENCE_ZH.md)
+
 # C270 public reference calibration
 
 ## Status on 2026-12-04

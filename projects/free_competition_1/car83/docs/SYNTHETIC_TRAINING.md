@@ -1,3 +1,5 @@
+**English** · [简体中文](SYNTHETIC_TRAINING_ZH.md)
+
 # Camera simulation and synthetic training
 
 **Superseded for the current task:** use [the confirmed map simulator](MAP_SIMULATOR.md), original school images and the seven-class schema. The generic-route example below and its eight-class archive are historical prototypes; do not use them to train the current detector.

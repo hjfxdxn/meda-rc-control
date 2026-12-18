@@ -1,3 +1,5 @@
+[English](RULES_UPDATE.md) · **简体中文**
+
 # 自由竞技规则适配记录
 
 依据[学校自由競技1页面](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技1)。本次 GitHub 更新收录现有程序，并记录后续改造事项。

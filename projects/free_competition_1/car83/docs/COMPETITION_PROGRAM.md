@@ -1,3 +1,7 @@
+**English** · [简体中文](COMPETITION_PROGRAM_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../../../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Car 83 competition program — 2026-11-27
 
 Current hardware status: the UNO last received the **1515 us neutral-only diagnostic**, not the competition sketch. The local competition candidate uses 1515/1570/1615 us and is not deployed. Latest serial recovery changes are also local-only. See [daily record](UPDATE_20261127_ZH.md) and [recovery behavior](SERIAL_RECOVERY.md).

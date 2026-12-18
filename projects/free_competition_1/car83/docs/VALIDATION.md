@@ -1,3 +1,5 @@
+**English** · [简体中文](VALIDATION_ZH.md)
+
 # Repository packaging verification — 2026-11-18
 
 - Compiled car 81, 82 and 83 dedicated 150 m sketches for UNO R4 WiFi using installed Renesas UNO core 1.5.3. Flash usage: 103256, 103272 and 103256 bytes respectively.

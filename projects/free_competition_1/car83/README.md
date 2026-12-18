@@ -1,7 +1,13 @@
+**English** · [简体中文](README_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Free competition 1 — Car 83 Jetson vision and UNO control
 
-Current status (2026-11-27): see the [daily change and deployment record](docs/UPDATE_20261127_ZH.md).
-The last flashed UNO firmware is **neutral-only diagnostic, D6=1515 us**; it cannot drive
+[Current Jetson entry point](sbc/competition_run.py) · [Launch commands](../../car83_unified/README.md#jetson-desktop-launch)
+
+Historical status (2026-11-27): see the [daily change and deployment record](docs/UPDATE_20261127.md).
+At that date the last flashed UNO firmware was **neutral-only diagnostic, D6=1515 us**; it cannot drive
 and is incompatible with competition telemetry. The local competition candidate uses
 neutral/slow/cruise **1515/1570/1615 us**, pending physical neutral validation and upload.
 The latest [serial recovery fixes](docs/SERIAL_RECOVERY.md) are local-only, not on Jetson.

@@ -1,6 +1,10 @@
+**English** · [简体中文](CAR83_RACE_ACCEPTANCE_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../../../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Car 83 race candidate
 
-> Historical November 13 development version. The 1 m/s limit, 3 m post-finish stop zone and ten-second lost-line handling belong to the earlier scenario. See the [current rule adaptation record](RULES_UPDATE_ZH.md) for the driving-school competition.
+> Historical November 13 development version. The 1 m/s limit, 3 m post-finish stop zone and ten-second lost-line handling belong to the earlier scenario. See the [current rule adaptation record](RULES_UPDATE.md) for the driving-school competition.
 
 This revision supersedes the bench driving instructions for race operation. Extract the whole kit. On Jetson, place camera_preview.py, vision_serial.py, track_vision.py, race_state.py and arrow_weights.npy together. The classifier weights are required. No retraining or additional Jetson package is needed if OpenCV and NumPy already work.
 

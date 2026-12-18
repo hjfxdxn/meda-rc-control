@@ -1,3 +1,7 @@
+**English** · [简体中文](STEERING_CALIBRATION_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](projects/car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Steering calibration
 
 Panel update (2026-10-22): the [CAL2 panel](pwm_bench_test/README.md) now supports these three profiles, including car 83's 1700 us center and asymmetric travel. It enforces independently configured left/right bounds. The older panel limitations and symmetric-scale examples below are retained as historical context, not instructions for the updated panel. Measurements themselves are unchanged.

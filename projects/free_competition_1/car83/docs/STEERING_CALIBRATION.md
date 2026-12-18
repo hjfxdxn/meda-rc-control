@@ -1,3 +1,7 @@
+**English** · [简体中文](STEERING_CALIBRATION_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../../../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Steering calibration
 
 Record each car separately. Values are RC servo command pulse widths in microseconds (us), not steering angles. Left and right refer to the vehicle's direction of travel.

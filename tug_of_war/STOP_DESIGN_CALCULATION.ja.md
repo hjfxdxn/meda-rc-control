@@ -1,3 +1,5 @@
+[English](STOP_DESIGN_CALCULATION.md) · [简体中文](STOP_DESIGN_CALCULATION_ZH.md) · **日本語**
+
 # 綱引き競技 停止機能設計書・計算書
 
 作成日：2026年11月6日  

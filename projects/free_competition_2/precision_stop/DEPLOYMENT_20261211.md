@@ -1,3 +1,7 @@
+**English** · [简体中文](DEPLOYMENT_20261211_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Sound-start integration deployment, 2026-12-11
 
 - Target: the existing Jetson precision-stop directory.

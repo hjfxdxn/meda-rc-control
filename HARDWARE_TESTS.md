@@ -1,3 +1,5 @@
+**English** · [简体中文](HARDWARE_TESTS_ZH.md)
+
 # Shared hardware and earlier development programs
 
 Bench tests and a car 82 autonomous 150 m development sketch. The sensor and PWM tests have browser interfaces; the sound-triggered ESC test runs autonomously. Upload one `.ino` sketch at a time to the Arduino UNO R4 WiFi. Uploading another sketch replaces the program on the board.

@@ -1,3 +1,5 @@
+[English](GUIDE.en.md) · [简体中文](GUIDE.zh-CN.md) · **日本語**
+
 # 81号車・82号車の綱引きプログラム操作ガイド
 
 [中文](GUIDE.zh-CN.md) · [日本語](GUIDE.ja.md) · [English](GUIDE.en.md)

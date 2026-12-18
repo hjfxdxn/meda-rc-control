@@ -1,3 +1,5 @@
+**English** · [简体中文](SCREEN_REPLAY_TRAINING_20261120_ZH.md)
+
 # Screen replay adaptation and comparison
 
 Task date: 2026-11-20, Asia/Tokyo. The Jetson system clock differs; no clock or operating-system changes were made.

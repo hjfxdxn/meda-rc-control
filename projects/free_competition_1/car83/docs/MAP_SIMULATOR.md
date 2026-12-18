@@ -1,3 +1,5 @@
+**English** · [简体中文](MAP_SIMULATOR_ZH.md)
+
 # Map-based camera simulator
 
 Open `sbc/trainning/map-camera.html`. Keep its helper JS files beside it. The page uses the user-confirmed green route from the school map, with a plan view and a camera view computed from the same geometry.

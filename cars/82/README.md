@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Car 82
 
 | Project | Entry point |

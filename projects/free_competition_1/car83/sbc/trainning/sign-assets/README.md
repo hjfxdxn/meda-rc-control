@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Original school sign artwork
 
 These seven PNG files are the exact files supplied by the user on 2026-11-20, referencing the [competition 1 school page](https://sites.google.com/edu.teu.ac.jp/applied-creative-mech2026/自由競技1). They are not AI-generated or redrawn. Keep source attribution and do not assume a separate open-source license for the artwork.

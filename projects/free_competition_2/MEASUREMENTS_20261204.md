@@ -1,3 +1,5 @@
+**English** · [简体中文](MEASUREMENTS_20261204_ZH.md)
+
 # Course and pillar measurements
 
 Source: user-provided physical measurements on 2026-12-04.

@@ -1,3 +1,5 @@
+**English** · [简体中文](FOCUS24_TRAINING_20261120_ZH.md)
+
 # Focused 24-epoch continuation
 
 Task date: 2026-11-20, Asia/Tokyo. This experiment starts from the completed screen-adapted v1 checkpoint, not the original pretrained model.

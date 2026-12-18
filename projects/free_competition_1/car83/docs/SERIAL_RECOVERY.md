@@ -1,3 +1,5 @@
+**English** · [简体中文](SERIAL_RECOVERY_ZH.md)
+
 # Serial recovery update
 
 Date: 2026-11-27. Local changes only; not deployed to Jetson.

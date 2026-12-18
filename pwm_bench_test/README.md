@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # USB and Wi-Fi ESC / steering calibration (CAL2)
 
 ## Wireless bench control

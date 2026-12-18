@@ -1,4 +1,10 @@
+**English** · [简体中文](README_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Free competition 2 — Precision stopping
+
+[Current Jetson entry point](precision_stop/precision_run.py) · [Launch commands](../car83_unified/README.md#jetson-desktop-launch)
 
 Official name: チキチキチキンレース.
 

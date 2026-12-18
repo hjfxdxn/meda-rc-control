@@ -1,3 +1,5 @@
+[English](CAR83_JETSON_POWER_PURCHASE.md) · [简体中文](CAR83_JETSON_POWER_PURCHASE_ZH.md) · **日本語**
+
 # 83号車 Jetson電源構成・購入必要性説明書
 
 作成日：2026年11月27日

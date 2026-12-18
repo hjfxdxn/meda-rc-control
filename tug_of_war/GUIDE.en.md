@@ -1,3 +1,5 @@
+**English** · [简体中文](GUIDE.zh-CN.md) · [日本語](GUIDE.ja.md)
+
 # Tug-of-war operating guide for cars 81 and 82
 
 [中文](GUIDE.zh-CN.md) · [日本語](GUIDE.ja.md) · [English](GUIDE.en.md)

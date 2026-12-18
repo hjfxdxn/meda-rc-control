@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Course sign checkpoint
 
 `screen_yolo26n_v2_focus24.pt` is the latest course-specific YOLO26n checkpoint (about 5.1 MiB). It uses seven classes: arrow_left, arrow_right, stop, traffic_red, traffic_green, slow, no_entry.

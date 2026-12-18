@@ -1,3 +1,5 @@
+**English** · [简体中文](BLUETOOTH_ZH.md)
+
 # Bluetooth control on iPhone / iPad
 
 ## Setup

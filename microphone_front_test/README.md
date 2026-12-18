@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Front ultrasonic and microphone test
 
 Open `microphone_front_test.ino` with `ra0020_classifier.h` in the same folder. Select Arduino UNO R4 WiFi, upload, and open Serial Monitor at 115200 baud.

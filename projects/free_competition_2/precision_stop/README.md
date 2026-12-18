@@ -1,4 +1,10 @@
+**English** · [简体中文](README_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Competition 2: pillar detection and precision-stopping prototype
+
+[Current Jetson entry point](precision_run.py) · [Launch commands](../../car83_unified/README.md#jetson-desktop-launch)
 
 [2026-12-18 unified firmware, revised host limits and calibration guide](../../car83_unified/README.md). Use this guide for the new controller. Earlier deployment notes describe the separate firmware.
 
@@ -7,15 +13,15 @@ from competition 1. It is not a completed autonomous competition controller.
 
 ## Current state
 
-- [2026-12-11 summary (Chinese)](SESSION_20261211_ZH.md): temporary steering trim, automatic photos, training comparisons and remaining limits.
-- [Temporary auto-trim](AUTO_TRIM_ZH.md): optional `--auto-trim`, low forward output, rollback and no permanent centre overwrite.
+- [2026-12-11 summary](SESSION_20261211.md): temporary steering trim, automatic photos, training comparisons and remaining limits.
+- [Temporary auto-trim](AUTO_TRIM.md): optional `--auto-trim`, low forward output, rollback and no permanent centre overwrite.
 - Automatic raw/preview capture defaults to one pair per second during motion requests; private metadata accompanies each pair.
 - [Lighting experiment](LOW_LIGHT_TRAINING.md) and [phone experiment](PHONE_TRAINING.md) each completed 12 epochs from the same retained 48-epoch baseline. They are separate branches, not a single 72-epoch deployed model. Neither improved held-out vehicle-camera detection; production weights remain unchanged.
 
 
 - 2026-12-11: `precision_run.py` integrates sound arming, visual approach, two
   throttle levels and latched stopping with the separate `car83_precision` UNO
-  firmware (`ps1/pstop1`). See [sound-start guide](SOUND_START_ZH.md). Source and
+  firmware (`ps1/pstop1`). See [sound-start guide](SOUND_START.md). Source and
   host tests are available. Deployed on Jetson and flashed to UNO on 2026-12-11;
   two serial reopen checks returned 121 neutral DISARMED reports. No ARM/RUN was
   sent. Physical sound start, steering calibration and powered validation remain pending.
@@ -28,7 +34,7 @@ from competition 1. It is not a completed autonomous competition controller.
 - [C270 reference](C270_REFERENCE.md): separate 640x480 public calibration profile;
   not validated for this camera's ranging accuracy or transferred to 960x544.
 - [Measurements](../MEASUREMENTS_20261204.md): 2.10 m pillar centre spacing and 0.09 m camera-to-front offset.
-- [Supervised capture guide](DRIVE_CAPTURE_ZH.md): source now uses cap2/ccap2 with
+- [Supervised capture guide](DRIVE_CAPTURE.md): source now uses cap2/ccap2 with
   parked steering trim and bounded visual steering. It is incompatible with cap1.
 - cap1 was previously flashed and checked at neutral. The new cap2 source passed
   compilation and host tests, but its deployment and physical operation are pending.
@@ -72,7 +78,7 @@ python -m unittest discover -s . -p 'test_*.py'
 
 OpenCV and NumPy are required for seam tests; without OpenCV they are explicitly
 skipped. Host tests do not prove motor behaviour. `precision_run.py` requires
-the matching ps1/pstop1 `car83_precision` firmware; the older `capture_drive.py`
+matching ps1/pstop1 firmware (unified or legacy `car83_precision`); the older `capture_drive.py`
 uses cap2/ccap2 and is not interchangeable. Confirm the steering centre physically;
 the optional image-based compensation does not establish mechanical calibration. Photos, datasets, weights, local trim and device logs are ignored.
 No school base environment or JetPack upgrade is required by this project.

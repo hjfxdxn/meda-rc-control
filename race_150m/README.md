@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # 150 m development: standalone sound start (WIFI4)
 
 ## Current behavior

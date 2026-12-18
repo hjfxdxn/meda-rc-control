@@ -1,3 +1,5 @@
+**English** · [简体中文](YOLO_SETUP_ZH.md)
+
 # Course sign detection with YOLO
 
 ## Model selection and status

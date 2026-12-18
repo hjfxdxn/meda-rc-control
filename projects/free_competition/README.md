@@ -1,13 +1,17 @@
+**English** · [简体中文](README_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Free competitions: separate projects
 
 | Project | Objective | Implementation |
 |---|---|---|
 | [Competition 1: driving school](../free_competition_1/README.md) | Follow black tape and obey traffic signs | Existing car 83 vision and UNO development program |
-| [Competition 2: precision stopping](../free_competition_2/README.md) | Stop before a line using monocular vision | Requirements and plan only |
+| [Competition 2: precision stopping](../free_competition_2/README.md) | Stop before a line using monocular vision | Car 83 supervised precision-stop prototype |
 
 The former `free_competition/car83` directory has moved to `free_competition_1/car83`. All earlier line-following, arrow classification, fork-memory, simulator and commissioning work belongs to competition 1. Existing external links must use the new path after publication.
 
-Camera acquisition, serial transport and calibrated actuator interfaces may eventually be shared. Keep event state machines, perception models, acceptance tests and rule documents separate. Do not copy competition 1's finish detector or fork rules into competition 2.
+Camera acquisition, serial transport and calibrated actuator interfaces now share a unified UNO interface. Keep event state machines, perception models, acceptance tests and rule documents separate. Do not copy competition 1's finish detector or fork rules into competition 2.
 
 General UNO sensor wiring and mounting documentation applies across projects. It does not authorize direct-ranging sensors in competition 2, where those sensors are prohibited.
 

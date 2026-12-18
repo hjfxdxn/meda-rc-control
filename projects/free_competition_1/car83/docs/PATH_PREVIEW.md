@@ -1,3 +1,5 @@
+**English** · [简体中文](PATH_PREVIEW_ZH.md)
+
 # Longer visible path and short dashed preview
 
 The OpenCV scan now samples 32 cross-sections and reaches within three pixels of the visible connected component's far edge. Previously it used 15 samples and discarded the farthest approximately 10% of the component. Existing connected-track selection, direction memory, unsigned-fork stop and lost-line handling remain in place.

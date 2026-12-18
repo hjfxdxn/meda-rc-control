@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Autonomous A/B Start-Signal Detector
 
 Upload `microphone_test.ino` with `ra0020_classifier.h` beside it to UNO R4 WiFi. Open the local `sensor_monitor.html` in desktop Chrome or Edge to observe it. Serial speed: **115200 baud**. Close the Arduino IDE Serial Monitor before connecting the browser.

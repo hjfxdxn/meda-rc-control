@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Sound-triggered ESC start test
 
 Board: Arduino UNO R4 WiFi. Upload `start_test.ino` with `ra0020_classifier.h` in the same folder. Serial speed: 115200 baud. No steering servo is initialized or required.

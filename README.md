@@ -1,36 +1,30 @@
+**English** · [简体中文](README_ZH.md)
+
 # MEDA RC Control
 
-按车号与竞赛项目选择程序。每个 Arduino 草图目录包含该版本需要的头文件，上传后将替换板上原有程序。
+## Run Car 83 on Jetson
 
-**83 号车自由竞技①、②** 使用[统一 UNO 固件与 Jetson 启动说明](projects/car83_unified/README.md)。切换比赛时先退出上一程序，巡线启动时需带 `--unified`。
+[Desktop commands for both events](projects/car83_unified/README.md#jetson-desktop-launch) · [Shared UNO R4 WiFi sketch](projects/car83_unified/car83_unified.ino)
 
-## 按车号查找
+| Event | Python source | Installed directory on Jetson |
+|---|---|---|
+| [1 · Line following](projects/free_competition_1/README.md) | [competition_run.py](projects/free_competition_1/car83/sbc/competition_run.py) | `~/car83-competition-20261127/sbc/` |
+| [2 · Precision stopping](projects/free_competition_2/README.md) | [precision_run.py](projects/free_competition_2/precision_stop/precision_run.py) | `~/free-competition2-20261204/precision_stop/` |
 
-| 车号 | 拔河 | 150 m 自走 | 自由竞技① |
+Use the complete commands above. Only one program can own the camera and serial port. The line runner needs `--unified`. Both runners can move the car after a sound trigger and save paired raw and annotated photos locally. The precision test retains a 6 m stop threshold until near-field calibration. Neither event has passed full-course acceptance.
+
+## Programs by car
+
+| Car | Tug of war | 150 m | Free competitions |
 |---|---|---|---|
-| [81 号车](cars/81/README.md) | [tug_car_81](tug_car_81/tug_car_81.ino) | [race_150m_car_81](race_150m_car_81/README.md) | 暂无专用程序 |
-| [82 号车](cars/82/README.md) | [tug_car_82](tug_car_82/tug_car_82.ino) | [race_150m_car_82](race_150m_car_82/README.md) | 暂无专用程序 |
-| [83 号车](cars/83/README.md) | 暂无专用程序 | [race_150m_car_83](race_150m_car_83/README.md) | [Jetson + UNO 视觉程序](projects/free_competition_1/car83/README.md) |
+| [81](cars/81/README.md) | [Sketch](tug_car_81/tug_car_81.ino) | [Setup](race_150m_car_81/README.md) | — |
+| [82](cars/82/README.md) | [Sketch](tug_car_82/tug_car_82.ino) | [Setup](race_150m_car_82/README.md) | — |
+| [83](cars/83/README.md) | — | [Setup](race_150m_car_83/README.md) | [Line following](projects/free_competition_1/car83/README.md) · [Precision stop](projects/free_competition_2/precision_stop/README.md) |
 
-## 按项目查找
+## Guides and evidence
 
-- [拔河](projects/tug_of_war/README.md) — 81、82 号车的声音启动与牵引程序。
-- [150 m 自走](projects/race_150m/README.md) — 81、82、83 号车独立配置与旧开发版本。
-- [自由竞技①：ライントレース教習場](projects/free_competition_1/car83/README.md) — 83 号车的 Jetson 视觉、UNO 串口控制、模拟画面与手册。
-- [公共硬件测试](HARDWARE_TESTS.md) — 麦克风、超声波、串口、PWM 与 Wi-Fi 调试。
+- [Tug of war](projects/tug_of_war/README.md) · [150 m](projects/race_150m/README.md) · [Event comparison](projects/free_competition/README.md)
+- [Hardware tests](HARDWARE_TESTS.md) · [ESC calibration](ESC_CALIBRATION.md) · [Steering calibration](STEERING_CALIBRATION.md) · [Vision setup](projects/free_competition_1/car83/docs/STEERING_CALIBRATION.md)
+- [Sign model](projects/free_competition_1/car83/models/README.md) · [24-epoch evaluation](projects/free_competition_1/car83/docs/FOCUS24_TRAINING_20261120.md) · [Pillar evaluation](projects/free_competition_2/precision_stop/RESULTS_20261204.md)
 
-## 当前状态
-
-自由竞技①目录收录 11 月 13 日的开发程序。新教习场规则要求的电子音起步、一时停止、信号灯、徐行和禁止驶入仍需整合与验证，详见[规则适配记录](projects/free_competition_1/car83/docs/RULES_UPDATE_ZH.md)。
-
-83 号车的 150 m 版本保存了旧配置（转向中位 1700 µs、电调中位 1515 µs），视觉版本使用后续标定（1822 µs、1545 µs）。上传前核对所选项目及标定记录。
-
-公共标定记录见 [ESC](ESC_CALIBRATION.md) 与 [转向](STEERING_CALIBRATION.md)。83 号车视觉实验的后续记录见[项目内标定表](projects/free_competition_1/car83/docs/STEERING_CALIBRATION.md)。
-
-## Separate free competitions
-
-November 20 update: car 83 now includes a seven-class YOLO26n detector, map-based camera simulator, camera capture and training tools, and power-loss recovery. The [latest model](projects/free_competition_1/car83/models/README.md) and [24-epoch comparison](projects/free_competition_1/car83/docs/FOCUS24_TRAINING_20261120.md) are available. Complete traffic-rule control and real-course acceptance remain pending.
-
-- [Competition 1: driving school](projects/free_competition_1/README.md): existing car 83 line, arrow and fork program.
-- [Competition 2: precision stopping](projects/free_competition_2/README.md): separate requirements and development plan; no competition 2 controller implemented yet.
-- [Rule comparison and open questions](projects/free_competition/README.md).
+Keep all sketch headers together. Uploading replaces the installed firmware. Disconnect motor power before flashing. The unified firmware uses D5 1822 µs and D6 1515 µs at neutral. Check the actual wheels before driving.

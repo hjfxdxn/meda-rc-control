@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Car 83 competition controller — 2026-12-18
 
 Build car83_unified.ino with both headers for Arduino UNO R4 WiFi. Both Jetson runners and the unified firmware were deployed on 2026-12-18. The previous per-project sketches remain separate. Do not run both hosts at once. Disconnect motor power for flashing. Verify the neutral response, direction, steering endpoints and watchdog with the drive wheels raised before any ground test. No physical emergency switch is fitted.

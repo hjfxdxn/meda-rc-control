@@ -1,3 +1,5 @@
+[English](STOP_SAFETY_EVIDENCE.md) · [简体中文](STOP_SAFETY_EVIDENCE_ZH.md) · **日本語**
+
 > 旧版資料：f5f065bの無回波停止仕様を記録した文書。現行コードの無回波許可仕様とは異なる。
 
 # 綱引き競技 停止機能設計書・計算書・事前実験記録

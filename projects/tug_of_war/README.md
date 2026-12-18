@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Tug of war
 
 - [Car 81](../../tug_car_81/tug_car_81.ino)

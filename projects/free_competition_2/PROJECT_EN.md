@@ -1,3 +1,7 @@
+**English** · [简体中文](PROJECT_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Free Competition 2: Monocular Vision for Precision Stopping
 
 Current status (updated 2026-12-10; tests on 2026-12-04): the initial 24-epoch synthetic model received 24 more epochs with real photos. On a separate same-day 30-image session, at confidence 0.5 and matching IoU 0.5, correct detections increased from 2/37 to 36/37 and false/duplicate detections fell from 9 to 1. OpenCV seam ranging was checked offline with a separate range-fit split; three check images gave 0.121 m MAE. This is not independent detector validation or proof of precise stopping. See [results](precision_stop/RESULTS_20261204.md). Current cap2/ccap2 source adds parked steering trim and visual steering, but only the earlier cap1 firmware was flashed. cap2 compilation and host tests passed; deployment and physical validation remain pending. Photographs and weights are kept private. Earlier status tables below are historical.

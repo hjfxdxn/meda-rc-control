@@ -1,3 +1,5 @@
+[English](GUIDE.en.md) · **简体中文** · [日本語](GUIDE.ja.md)
+
 # 81、82 号车拔河程序使用说明
 
 [中文](GUIDE.zh-CN.md) · [日本語](GUIDE.ja.md) · [English](GUIDE.en.md)

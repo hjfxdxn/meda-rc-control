@@ -1,3 +1,5 @@
+**English** · [简体中文](PHONE_TRAINING_ZH.md)
+
 # Phone-video fine-tuning
 
 `train_phone.py` continues from the retained production checkpoint (`runs_real/pillar_real_v1/weights/best.pt`) for 12 epochs. It adds 9 reviewed phone frames plus three lighting variants per frame (36 samples total) to the previous mixed real/synthetic/lighting-augmented training set. Source identifiers mark these as phone captures. This is detection training, not range calibration.

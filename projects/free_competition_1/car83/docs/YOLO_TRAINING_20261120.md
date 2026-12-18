@@ -1,3 +1,5 @@
+**English** · [简体中文](YOLO_TRAINING_20261120_ZH.md)
+
 # Jetson YOLO26n synthetic training record
 
 Task date: 2026-11-20 (operator time). The Jetson clock reported 2026-10-09; its clock and operating system were not changed.

@@ -1,3 +1,7 @@
+**English** · [简体中文](CAR83_BENCH_MANUAL_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../../../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Car 83 | Steering, creep and stop bench test
 
 Use this procedure with the wheels clear of the bench. The acceptance condition is physical: the front wheels turn in the indicated direction, the drive wheels turn slowly only during an authorized branch test, and they come to rest when the indication disappears. Record wheel behavior separately from the on-screen route. ESC neutral can allow coasting.

@@ -1,3 +1,5 @@
+**English** · [简体中文](KNOWN_DISTANCE_REPLAY_ZH.md)
+
 # Known-distance offline replay, 2026-12-04
 
 ## Experiment

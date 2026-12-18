@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # 150 m: RMS 50 sound start and LED status
 
 Open `race_150m_car_82.ino` in Arduino IDE, select Arduino UNO R4 WiFi and upload. Keep all headers in this folder. This separate variant preserves the original `race_150m` folder.

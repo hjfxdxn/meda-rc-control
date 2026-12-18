@@ -1,3 +1,5 @@
+**English** · [简体中文](README_ZH.md)
+
 # Tug of war: UNO R4 WiFi
 
 [2026 tug-of-war rules, start and stop](https://sites.google.com/edu.teu.ac.jp/applied-creative-mecha2026/競技/綱引き競技ルール力比べ#h.sl9okkvpmokx)

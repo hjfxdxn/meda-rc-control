@@ -1,3 +1,7 @@
+**English** · [简体中文](ESC_CALIBRATION_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](projects/car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # ESC configuration and calibration
 
 Updated: 2026-10-23. Board: Arduino UNO R4 WiFi.

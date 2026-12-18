@@ -1,4 +1,10 @@
+**English** · [简体中文](README_ZH.md)
+
+> For the current Car 83 build, use the [unified firmware and launch guide](../car83_unified/README.md). Earlier settings apply only to their respective builds.
+
 # Free competition 1 — Driving school
+
+[Current Jetson entry point](car83/sbc/competition_run.py) · [Launch commands](../car83_unified/README.md#jetson-desktop-launch)
 
 Official name: ライントレース教習場.
 
@@ -20,4 +26,4 @@ Official name: ライントレース教習場.
 
 [Car 83 implementation and manuals](car83/README.md) contain the previous line-following, learned arrow classification, direction memory, serial control and synthetic replay tests. Physical course acceptance remains pending.
 
-Electronic starting, stop-sign handling, traffic lights, slow zones and no-entry routing still require integration and validation. The optional YOLO adapter now supplies arrow observations and displays all seven course-sign classes; a synthetic checkpoint has been trained on Jetson, while real-image accuracy and camera-to-control validation remain pending. See the [training record](car83/docs/YOLO_TRAINING_20261120.md). See [YOLO setup](car83/docs/YOLO_SETUP.md). Stopping at an undecided fork is a development policy, not an explicit competition rule.
+In the early prototype, electronic starting, stop-sign handling, traffic lights, slow zones and no-entry routing still required integration and validation. The optional YOLO adapter now supplies arrow observations and displays all seven course-sign classes; a synthetic checkpoint has been trained on Jetson, while real-image accuracy and camera-to-control validation remain pending. See the [training record](car83/docs/YOLO_TRAINING_20261120.md). See [YOLO setup](car83/docs/YOLO_SETUP.md). Stopping at an undecided fork is a development policy, not an explicit competition rule.
