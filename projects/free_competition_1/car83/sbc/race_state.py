@@ -2,7 +2,8 @@
 
 
 class RaceState:
-    def __init__(self, preview=False, legacy_finish=True):
+    def __init__(self, preview=False, legacy_finish=True, external_recovery=False):
+        self.external_recovery = external_recovery
         self.preview = preview
         self.legacy_finish = legacy_finish
         self.pending = None
@@ -15,7 +16,7 @@ class RaceState:
         self.loss_since = None
         self.good_frames = 0
 
-    def choose(self, arrow, fork, line, finish, now):
+    def choose(self, arrow, fork, line, finish, now, uncertain=False):
         # A camera-only inspection session must recover after moving the camera.
         # Terminal competition latches remain enabled by default for vehicle use.
         if self.preview or not self.legacy_finish:
@@ -46,7 +47,7 @@ class RaceState:
             return "lost"
         if self.loss_since is not None:
             self.good_frames += 1
-            if self.good_frames < 3:
+            if not self.external_recovery and self.good_frames < 3:
                 return "lost"
             self.loss_since = None
 
@@ -55,8 +56,13 @@ class RaceState:
             self.active = self.active or self.pending
             return self.active or "undecided"
         if self.active:
+            if uncertain:
+                self.clear_frames=0
+                return 'undecided'
             self.clear_frames += 1
-            if self.clear_frames >= 4:
+            if self.external_recovery and self.clear_frames<=3:
+                return self.active
+            if self.clear_frames >= (7 if self.external_recovery else 4):
                 self.completed += 1
                 self.pending = self.active = None
                 self.recent.clear()

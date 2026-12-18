@@ -4,8 +4,7 @@ from pathlib import Path
 import cv2
 from ultralytics import YOLO
 from straight_guidance import Guidance
-from pillar_seam import refine_seam
-from replay_known_distances import deduplicate
+from pillar_range import select_pair, PillarRange
 from precision_policy import PrecisionPolicy
 from precision_session import SerialSession
 from adaptive_trim import AdaptiveTrim
@@ -32,12 +31,18 @@ def main():
     p.add_argument('--auto-trim',action='store_true',help='Supervised temporary centre adaptation; permits an unconfirmed starting centre')
     p.add_argument('--backlash-us',type=int,default=8,choices=range(0,21),metavar='0..20',help='Provisional linkage-play probe budget, not a measured servo dead zone')
     p.add_argument('--manual-arm',action='store_true');p.add_argument('--headless',action='store_true')
+    p.add_argument('--web',action='store_true')
     p.add_argument('--slow-distance',type=float,default=8.);p.add_argument('--stop-distance',type=float,default=6.)
     p.add_argument('--output',type=Path,default=ROOT/'precision_logs')
     p.add_argument('--photo-interval',type=float,default=1.,help='Seconds between running photos (minimum 0.2)')
     p.add_argument('--no-photos',action='store_true',help='Disable automatic training-photo capture')
     p.add_argument('--finish-profile',type=Path,help='Verified C270n red-line and braking calibration')
+    p.add_argument('--box-profile',type=Path,help='Independent, verified far-field box calibration')
     args=p.parse_args()
+    if args.box_profile and args.finish_profile:
+        p.error('Box fallback cannot substitute for validated red-line handover')
+    box_profile=json.loads(args.box_profile.read_text()) if args.box_profile else None
+    ranging=PillarRange(box_profile)
     finish=FinishRange(json.loads(args.finish_profile.read_text())) if args.finish_profile else None
     if finish:
         if args.auto_trim or args.slow_distance<=6:
@@ -63,35 +68,56 @@ def main():
     args.output.mkdir(parents=True,exist_ok=True)
     session=None;quit_requested=False;auto_arm=not args.manual_arm;last_log=0.
     firmware_center=None;adapter=None;last_requested=0;trim_status={}
-    photos=None;run_number=1
+    photos=None;run_number=1;last_reason=None
     def stop_signal(*_):
         nonlocal quit_requested
         quit_requested=True
         if session:session.stop()
     signal.signal(signal.SIGINT,stop_signal);signal.signal(signal.SIGTERM,stop_signal)
+    monitor=None
     try:
+        if args.web:
+            from race_monitor import Monitor
+            monitor=Monitor('Precision stop')
+            if not monitor.wait():return
         if args.drive and not args.no_photos:
             photos=RacePhotos(args.output/'photos',args.photo_interval)
             print('PHOTO_DIRECTORY',photos.writer.path,flush=True)
         if args.drive:session=SerialSession(UsbTransport(args.serial),auto_arm=False,status_path=args.output/'uno_status.json').start()
+        if monitor:monitor.session=session
         while not quit_requested:
+            if monitor and monitor.stop_event.is_set() and policy.halt!='WEB_STOP':
+                auto_arm=False
+                policy.halt='WEB_STOP'
+                monitor.stop()
+                if photos:photos.finish('WEB_STOP')
             began=time.monotonic();ok,frame=cap.read()
             if not ok:raise RuntimeError('Camera stopped returning frames')
             captured=time.monotonic()
-            result=model.predict(frame,conf=.5,device=0,verbose=False)[0]
+            result=model.predict(frame,conf=.35,device=0,verbose=False)[0]
             marked=result.plot();h,w=frame.shape[:2]
             dets=[{'class_id':int(b.cls.item()),'confidence':float(b.conf.item()),'xyxy':b.xyxy[0].cpu().tolist()} for b in result.boxes]
-            guide=guidance.update(dets,w,h);pair=deduplicate(dets);gap=None
-            valid=guide['valid'] and (w,h)==(960,544) and len(pair)==2
-            if valid:
-                seams=[refine_seam(frame,d['xyxy']) for d in pair]
-                if all(s is not None for s in seams):
-                    span=seams[1]['x']-seams[0]['x']
-                    if span>4:
-                        gap=1064.3658678327288*2.10/span-.09
-                        for s in seams:cv2.line(marked,tuple(map(round,s['top'])),tuple(map(round,s['bottom'])),(255,255,0),2)
-                valid=gap is not None
-            diagnostic='PILLARS' if valid else (guide['reason'] if not guide['valid'] else 'CHECKER_SEAM_OR_PAIR_FAILED')
+            pair,diagnostic=select_pair(dets,w,h)
+            # Low-confidence boxes and a single pillar are diagnostic only.
+            candidates=[d for d in dets if d['class_id']==0 and d['confidence']>=.5]
+            if diagnostic=='NO_PILLAR' and any(d['class_id']==0 for d in dets):
+                diagnostic='LOW_CONFIDENCE'
+            single_x=None
+            if diagnostic=='SINGLE_PILLAR' and candidates:
+                b=candidates[0]['xyxy']
+                single_x=round((b[0]+b[2])/2)
+                cv2.drawMarker(marked,(single_x,round(b[3])),(0,190,255),cv2.MARKER_CROSS,16,2)
+            guide=guidance.update(pair,w,h)
+            gap=box_gap=None
+            if guide['valid'] and (w,h)==(960,544):
+                gap,diagnostic,box_gap,seams=ranging.measure(frame,pair,captured)
+                for s in seams:
+                    cv2.line(marked,tuple(map(round,s['top'])),tuple(map(round,s['bottom'])),(255,255,0),2)
+            else:
+                ranging.last=None
+                if pair:
+                    diagnostic='CONFIRM_PAIR_'+str(guidance.stable)
+            valid=gap is not None
             edge=red_edge(frame)
             if edge:
                 y,m,x1,x2=edge
@@ -103,9 +129,16 @@ def main():
             elif now-began>.25:
                 diagnostic='SLOW_FRAME'
                 valid=False
+            if diagnostic=='SLOW_FRAME':
+                ranging.last=None
             snapshot=session.snapshot(now) if session else {'phase':'OBSERVE_ONLY','uno_state':None,'uno':None,'fresh':False}
             state=snapshot['uno_state']
             correction=guide['offset_us']
+            if diagnostic=='BOX_CREEP' and (state!='RUNNING' or snapshot['phase']!='RUNNING'
+                    or not snapshot['fresh'] or policy.started is None):
+                valid=False
+                gap=None
+                diagnostic='SEAM_REQUIRED'
             if finish and (w,h)==(960,544) and now-began<=.25:
                 if snapshot['phase']=='RUNNING' and state=='RUNNING' and snapshot['fresh']:
                     gap,correction,source=finish.update(gap if valid else None,edge,correction,now)
@@ -132,7 +165,10 @@ def main():
                         session.stop();auto_arm=False
                     elif auto_arm and valid:
                         session.arm();auto_arm=False
-                steer,level,reason=policy.step(now,state,valid,gap,correction)
+                recoverable=(not finish and edge is None and diagnostic in
+                             ('SEAM_MISSING','SINGLE_PILLAR','LOW_CONFIDENCE','NO_PILLAR',
+                              'CONFIRM_PAIR_1','CONFIRM_PAIR_2'))
+                steer,level,reason=policy.step(now,state,valid,gap,correction,recoverable)
                 if adapter:
                     if args.auto_trim:
                         # Only verified forward drive plus changing range counts as motion evidence.
@@ -146,6 +182,9 @@ def main():
                     else:trim_status=adapter.snapshot()
                     if level:steer=adapter.command(steer)
                     last_requested=steer if level else 0
+                if level and diagnostic=='BOX_CREEP':
+                    level=1
+                    reason='BOX_CREEP'
                 if finish and level:
                     level=1
                     reason='CREEP_'+diagnostic
@@ -156,6 +195,10 @@ def main():
             if finish and valid:text+=' | '+diagnostic
             if edge:text+=f' | red row {edge[0]:.1f}'
             if not valid:text+=' | '+diagnostic
+            if single_x is not None:
+                text+=f' | pillar x={single_x} (view only)'
+            if not valid and box_gap is not None:
+                text+=f' | box estimate only {box_gap:.2f}m'
             if snapshot.get('error'):text+=' | '+snapshot['error']
             if adapter:text+=f' | temp_centre={firmware_center+round(adapter.bias)} us | {adapter.phase}'
             uno=snapshot.get('uno') or {}
@@ -167,14 +210,15 @@ def main():
             running=(snapshot['phase']=='RUNNING' and state=='RUNNING' and snapshot['fresh'])
             if photos:
                 photos.update(now,frame,marked,{
-                    'range_status':diagnostic,'red_row':edge[0] if edge else None,
+                    'range_status':diagnostic,'pillar_count':len(candidates),'single_pillar_x':single_x,'analysis_ms':round((now-captured)*1000,1),'box_estimate_m':box_gap,'red_row':edge[0] if edge else None,
                     'run':run_number,'frame_read_started_monotonic_s':began,'analysis_completed_monotonic_s':now,
                     'estimated_gap_m':gap,'range_valid':valid,'requested_steer_offset_us':steer,
                     'requested_drive_level':level,'reason':reason,'serial':snapshot,
                     'adaptive_trim':trim_status,'model':args.weights,'predictions_unverified':dets},
                     running=running,moving=level>0,terminal=bool(policy.halt))
-            if now-last_log>=.5:
-                record={'time_monotonic':now,'range_status':diagnostic,'red_row':edge[0] if edge else None,'gap_m':gap,'valid':valid,'steer_offset_us':steer,'drive_level':level,'reason':reason,'serial':snapshot,'adaptive_trim':trim_status,'photos':photos.status() if photos else None}
+            if now-last_log>=.5 or reason!=last_reason:
+                last_reason=reason
+                record={'time_monotonic':now,'range_status':diagnostic,'pillar_count':len(candidates),'single_pillar_x':single_x,'analysis_ms':round((now-captured)*1000,1),'box_estimate_m':box_gap,'red_row':edge[0] if edge else None,'gap_m':gap,'valid':valid,'steer_offset_us':steer,'drive_level':level,'reason':reason,'serial':snapshot,'adaptive_trim':trim_status,'photos':photos.status() if photos else None}
                 with (args.output/'events.jsonl').open('a') as f:f.write(json.dumps(record)+'\n')
                 if args.auto_trim and adapter:
                     candidate=dict(adapter.snapshot(),firmware_center_us=firmware_center,
@@ -183,6 +227,22 @@ def main():
                     target=args.output/'trim_candidate.json';temp=target.with_suffix('.tmp')
                     temp.write_text(json.dumps(candidate,indent=2));temp.replace(target)
                 print(text,flush=True);last_log=now
+            if monitor:
+                monitor.update(marked,text,snapshot,level,arm_ready=bool(valid and gap is not None
+                    and gap>args.stop_distance and firmware_center is not None
+                    and uno.get('d5')==firmware_center and time.monotonic()-began<=.25))
+                if monitor.consume()=='reset':
+                    policy=PrecisionPolicy(args.slow_distance,args.stop_distance)
+                    guidance=Guidance()
+                    auto_arm=False
+                    run_number+=1
+                    last_requested=0
+                    if photos:photos.reset()
+                    if adapter:adapter.reset_window()
+                    ranging.last=None
+                    if finish:finish.reset()
+                    print('WEB_RESET: waiting for manual ARM',flush=True)
+                    continue
             if not args.headless:
                 cv2.imshow('Competition 2 - supervised sound start',marked)
                 key=cv2.waitKey(1)&255
@@ -192,6 +252,7 @@ def main():
                     if not cv2.imwrite(str(target),frame):
                         raise OSError('Cannot save calibration image')
                     print('SAVED',target,flush=True)
+                if monitor and monitor.stop_event.is_set():continue
                 if session and key==32:
                     session.stop();auto_arm=False
                     if photos:photos.finish('OPERATOR_STOP')
@@ -200,6 +261,7 @@ def main():
                     run_number+=1
                     if photos:photos.reset()
                     if adapter:adapter.reset_window()
+                    ranging.last=None
                     if finish:finish.reset()
                 if session and key in (ord('a'),ord('A')):
                     if snapshot['phase']=='DISARMED' and snapshot['fresh'] and valid and firmware_center is not None and uno.get('d5')==firmware_center:session.arm()
@@ -210,6 +272,7 @@ def main():
         finally:
             if photos:print('PHOTO_CAPTURE_SUMMARY',json.dumps(photos.close()),flush=True)
             cap.release()
+            if monitor:monitor.close()
             if not args.headless:cv2.destroyAllWindows()
 
 if __name__=='__main__':main()

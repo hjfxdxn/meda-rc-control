@@ -56,6 +56,14 @@ class RouteControl(CompetitionControl):
                 continue
             selected=distance_to_path(p,points)
             other=min((math.hypot(p[0]-a[0],p[1]-a[1]) for a in alternatives),default=float('inf'))
-            if selected<.45 and selected+.03<other:
+            # A sign beside a straight approach can belong to the upcoming fork.
+            # Use a tighter corridor only when a continuous route extends past it.
+            beyond = any(z < p[1]-.12 for _,z in points)
+            clear_straight = (not observation.get('visible_fork') and request[1]=='follow'
+                              and beyond and len(points)>=8 and abs(request[2])<=8)
+            corridor = .25 if clear_straight else .45
+            if selected<.45 and abs(selected-other)<=.03:
+                return 0,0,'NO_ENTRY_AMBIGUOUS'
+            if selected<corridor and selected+.03<other:
                 return 0,0,'NO_ENTRY_ON_SELECTED_PATH'
         return result

@@ -8,6 +8,7 @@ class Passage:
         self.hits=0
         self.near=False
         self.edge=False
+        self.close_exit=False
         self.largest=0
         self.missing_motion=0.
         self.last_time=None
@@ -47,6 +48,8 @@ class Passage:
                     self.edge |= x1<=w*.08 or x2>=w*.92 or y2>=h*.88
                     if self.edge:
                         self.phase='EXIT_EDGE'
+                        self.close_exit |= d.label=='stop' and (y2>=.84*h or
+                                            (size>=.35*h and (x1<=.03*w or x2>=.97*w)))
             return False
         if self.hits<3:
             self.hits=0
@@ -55,7 +58,8 @@ class Passage:
             if moving:
                 self.missing_motion+=dt
             # A brief missed detection is not enough; require commanded travel.
-            if self.missing_motion>=.4+self.coast_seconds:
+            delay=.4+self.coast_seconds*(.5 if self.close_exit else 1.)
+            if moving and self.missing_motion>=delay:
                 self.served=True
                 self.served_at=now
                 self.phase='PASSED'

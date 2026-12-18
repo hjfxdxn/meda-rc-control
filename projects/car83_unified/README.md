@@ -1,5 +1,7 @@
 **English** · [简体中文](README_ZH.md)
 
+[Windows monitor and pending field checks](WEB.md)
+
 # Car 83 competition controller — 2026-12-18
 
 Build car83_unified.ino with both headers for Arduino UNO R4 WiFi. Both Jetson runners and the unified firmware were deployed on 2026-12-18. The previous per-project sketches remain separate. Do not run both hosts at once. Disconnect motor power for flashing. Verify the neutral response, direction, steering endpoints and watchdog with the drive wheels raised before any ground test. No physical emergency switch is fitted.
@@ -10,12 +12,12 @@ A valid neutral RESET selects the profile. A RESET during calibration, sound wai
 
 | Host | Command / reply | D5 | D6 | Deadline |
 |---|---|---|---|---|
-| Line runner with --unified | v3 / car3 | -25 to +25 steering request, mapped to 1150 / 1822 / 1950 us | 1515 / 1615 / 1665 us | 600 s |
-| Precision runner | ps1 / pstop1 | 1822 us plus at most 80 us | 1515 / 1615 / 1665 us | 15 s |
+| Line runner with --unified | v3 / car3 | -25 to +25 steering request, mapped to 1150 / 1822 / 1950 us | 1515 / 1615 us | 600 s |
+| Precision runner | ps1 / pstop1 | 1822 us plus at most 80 us | 1515 / 1615 / 1765 us | 15 s |
 
-The steering request is a control scale. Actual wheel angles must be measured. The new firmware rejects reverse requests. The older v2 line runner mode uses only neutral and first gear in this revision. Its former 2015 us second gear is unavailable through the revised runner. The old ps1 board remains compatible with the precision host but lacks the unified firmware audio filter and independent run deadline.
+The steering request is a control scale. Actual wheel angles must be measured. The new firmware rejects reverse requests. The older v2 line runner mode uses only neutral and first gear in this revision. Its former 2015 us second gear is unavailable through the revised runner. The old ps1 board remains compatible with the precision host but lacks the unified firmware’s independent run deadline.
 
-The microphone gate estimates background over 60 windows, waits for three quiet windows and requires two loud windows with consistent rising-edge counts. Test with the actual whistle and ambient noise. This filter can miss tones or respond to similar sounds. A missing valid command for 350 ms requests neutral. A neutral output cannot prove physical standstill.
+Both profiles use AC RMS only. After 60 background windows, the threshold is `max(10, 1.5 × background, background + 8)`. Three consecutive quiet windows arm the gate. One window at or above threshold triggers RUNNING. Each window contains 500 samples (about 50 ms). Loud voices, impacts or other noise can start the vehicle. Test with motor power disconnected first. A missing valid command for 350 ms requests neutral. A neutral output cannot prove physical standstill.
 
 ## Line course
 

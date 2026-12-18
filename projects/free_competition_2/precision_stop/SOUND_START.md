@@ -1,5 +1,7 @@
 **English** · [简体中文](SOUND_START_ZH.md)
 
+> The December 11 notes below describe the separate sketch. The unified firmware uses one RMS window of about 50 ms and 1765 µs for level 2. See the [current test guide](../../car83_unified/WEB.md).
+
 > For the current Car 83 build, use the [unified firmware and launch guide](../../car83_unified/README.md). Earlier settings apply only to their respective builds.
 
 # Sound-triggered precision-stop trial
@@ -8,7 +10,7 @@ On December 11 the separate car83_precision firmware returned 121 DISARMED repor
 
 ## Sequence and safeguards
 
-Open camera and model, send neutral RESET and check centre and stable pillar range. After ARM, calibrate for about 3 s at neutral. Three quiet windows lead to WAIT_SOUND. The original gate used max(bg × 1.5, bg + 8, 10) and two loud 50 ms windows. Other loud sounds can trigger it. The unified revision adds edge filtering.
+Open camera and model, send neutral RESET and check centre and stable pillar range. After ARM, calibrate for about 3 s at neutral. Three quiet windows lead to WAIT_SOUND. The original gate used max(bg × 1.5, bg + 8, 10) and two loud 50 ms windows. Other loud sounds can trigger it. The current unified firmware also uses RMS alone.
 
 Slow at 8 m and latch stop at 6 m or loss of range. Keep this margin until near-field calibration. The 15 s deadline, 100 ms host interval, 250 ms vision timeout, 500 ms telemetry timeout and 350 ms board watchdog apply to this record. Measure physical coast. D6 levels are 1515, 1615 and 1665 µs.
 

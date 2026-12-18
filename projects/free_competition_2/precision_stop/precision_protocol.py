@@ -41,7 +41,7 @@ class Telemetry:
                 uptime, seq, state, rms, baseline, threshold, d5, d6 = values
                 if not (0 <= uptime <= 0xffffffff and 0 <= seq <= 65535 and 0 <= state < 6
                         and all(0 <= v <= 10000 for v in (rms, baseline, threshold))
-                        and 1150 <= d5 <= 1950 and 1515 <= d6 <= 1665):
+                        and 1150 <= d5 <= 1950 and (1515 <= d6 <= 1665 or d6 == 1765)):
                     continue
                 if self.last and uptime < self.last['uptime']:
                     self.rebooted = True

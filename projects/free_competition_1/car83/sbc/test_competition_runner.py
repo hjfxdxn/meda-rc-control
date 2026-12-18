@@ -96,7 +96,9 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(parts[0][2], 'reset')
         self.assertEqual(parts[-1][2], 'stop')
         arm_index = next(i for i, fields in enumerate(parts) if fields[2] == 'arm')
-        moving = [i for i, fields in enumerate(parts) if fields[2] == 'run' and fields[4] == ('2' if unified else '1')]
+        self.assertTrue(all(fields[4] in ('0','1') for fields in parts))
+        self.assertTrue(all(r['metadata'].get('requested_drive_level',0) in (0,1) for r in records))
+        moving = [i for i, fields in enumerate(parts) if fields[2] == 'run' and fields[4] == '1']
         self.assertTrue(moving)
         self.assertGreater(min(moving), arm_index)
         return parts

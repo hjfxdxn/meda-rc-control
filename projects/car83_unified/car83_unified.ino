@@ -94,41 +94,24 @@ void microphone() {
   static uint32_t sampleTime = 0;
   static unsigned samples = 0;
   static double mean = 0, m2 = 0;
-  static unsigned crossings = 0, previousCrossings = 0;
-  static bool high = false;
-  static uint32_t windowStart = 0;
   static State sampleState = DISARMED;
-  if (sampleState != state) { samples = crossings = previousCrossings = 0; mean = m2 = 0; sampleState = state; }
+  if (sampleState != state) { samples = 0; mean = m2 = 0; sampleState = state; }
   uint32_t now = micros();
   if (uint32_t(now - sampleTime) < 100) return;
   sampleTime = now;
   double value = analogRead(A0);
-  if (!samples) windowStart = now;
   double delta = value - mean;
-  if (samples > 3 && delta > 5 && !high) { ++crossings; high = true; }
-  if (delta < -5) high = false;
   mean += delta / ++samples;
   m2 += delta * (value - mean);
   if (samples < 500) return;
   currentRms = sqrt(m2 / samples);
   samples = 0; mean = m2 = 0;
   if (state == CALIBRATING || state == WAIT_SOUND) {
-    // Reject isolated impacts and low-frequency rumble. Approximate rising-edge
-    // frequency only, not a calibrated measurement of whistle pitch.
-    bool tone = crossings >= 30 && crossings <= 230 && now - windowStart < 75000;
-    if (sound.ready && currentRms >= sound.threshold) {
-      if (!tone || (previousCrossings && abs(int(crossings)-int(previousCrossings)) > 18))
-        sound.hits = 0;
-      if (tone) sound.window(currentRms);
-      previousCrossings = tone ? crossings : 0;
-    } else {
-      previousCrossings = 0;
-      sound.window(currentRms);
-    }
+    // Both profiles use only AC RMS. Any sustained loud noise can trigger a start.
+    sound.window(currentRms);
     if (sound.ready) state = WAIT_SOUND;
     if (sound.triggered) { state = RUNNING; runStarted = millis(); }
   }
-  crossings = 0;
 }
 
 void setup() {

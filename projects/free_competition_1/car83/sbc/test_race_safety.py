@@ -25,6 +25,12 @@ class SafetyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             encode_command(2,'run',0,-1,unified=True)
 
+    def test_line_drive_telemetry(self):
+        for pulse in (1515, 1615, 1665, 1765, 1766, 2015):
+            t = Telemetry(unified=True)
+            t.feed(packet(f'car3,210,1,3,0,1,10,1822,{pulse}'), 2)
+            self.assertEqual(t.last is not None, pulse in (1515, 1615, 1665, 1765))
+
     def test_neutral_is_not_forward_progress(self):
         c=SignPassControl()
         for i in range(25):
