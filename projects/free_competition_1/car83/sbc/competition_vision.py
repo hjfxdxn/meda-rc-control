@@ -93,6 +93,26 @@ def draw_dashed_path(image, points):
         distance += float(np.linalg.norm(np.subtract(b, a)))
 
 
+def terminal_bar(ink):
+    """A black end cap across the near trunk, with white road beyond the cap."""
+    h,w=ink.shape
+    for y in range(int(.80*h),int(.48*h),-3):
+        xs=np.flatnonzero(ink[y])
+        if len(xs)<.12*w:
+            continue
+        for run in np.split(xs,np.flatnonzero(np.diff(xs)>1)+1):
+            if not .12*w<=len(run)<=.85*w:
+                continue
+            x=int(run.mean())
+            pad=max(2,int(.012*w))
+            trunk=ink[y+int(.045*h):y+int(.15*h),x-pad:x+pad]
+            ahead=ink[y-int(.13*h):y-int(.045*h),x-2*pad:x+2*pad]
+            if (np.mean(trunk>0)>.75 and np.mean(ahead>0)<.05
+                    and np.mean(ink[y:y+3,run]>0)>.85):
+                return True
+    return False
+
+
 def finish_marker(ink):
     # Proposed course marker: two separated broad black bars near the vehicle.
     h, w = ink.shape
@@ -251,7 +271,7 @@ def analyze_request(frame, cruise_mm_s=0, race=None, sign_detections=None, predi
     wire_route = route if route not in ("finished", "expired") else "lost"
     request = (wire_arrow, wire_route, steer, cruise_mm_s if valid else 0)
     if observation is not None:
-        observation.update(path=path, markings=markings, fork=near_fork, route=route,
+        observation.update(terminal_bar=bool(race and race.completed and terminal_bar(ink)),path=path, markings=markings, fork=near_fork, route=route,
                            shape=gray.shape, rows=rows)
     return marked, status, request
 

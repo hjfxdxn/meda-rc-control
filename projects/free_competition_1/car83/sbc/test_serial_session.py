@@ -90,7 +90,7 @@ class SerialTests(unittest.TestCase):
         s.publish(12,2,now=.23);s.tick(.34)
         self.assertEqual(wire.frames[-1][2:5],['run','12','2'])
         s.tick(.61)
-        self.assertEqual(wire.frames[-1][2:5],['run','0','0'])
+        self.assertEqual(wire.frames[-1][2:5],['stop','0','0'])
         self.assertTrue(s.snapshot(.61)['fresh'])
         wire.drop=True;s.tick(1.2)
         self.assertEqual(s.phase,'FAULT')

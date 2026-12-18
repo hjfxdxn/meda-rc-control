@@ -65,8 +65,8 @@ PYTHONNOUSERSITE=1 /home/mech/miniconda3/envs/car83-yolo26/bin/python precision_
 
 ## Automatic training photos / 自动保存训练照片
 
-运行新版 `precision_run.py` 后，在 RUNNING 且存在前进请求时默认每 1 秒保存一组原图和识别预览图；检测到运行转停止的画面时再保存一组。等待声音期间不定时拍摄。
+运行新版 `precision_run.py` 后，在 RUNNING 且存在前进请求时默认每 1 秒保存一组原图和识别预览图；检测到运行转停止的画面时再保存一组。等待声音和准备启动时不拍照。首次收到有效 RUNNING 回报即拍摄，重置后再次发车使用新目录。
 
 照片保存在本次 `--output` 目录下的 `photos/session_<id>/`，每次启动使用独立目录。`frame_*_raw.jpg` 用于后续标注，`frame_*_preview.jpg` 用于查看识别和微调结果。`frames.jsonl` 保存预测距离、检测框、控制请求、UNO 回报及临时中位状态；这些预测不是实测标签，真实距离字段留空。`capture_status.json` 保存写入数量、丢弃数量及错误。
 
-可用 `--photo-interval 0.5` 调整间隔（最小 0.2 秒），`--no-photos` 禁用。磁盘写入使用独立线程和有界队列，繁忙时丢弃采集请求；写入错误会退出控制程序并请求中立。正常退出先停止控制再等待照片写入；突然断电不能保证最后文件完整。照片不上传 GitHub。
+可用 `--photo-interval 0.5` 调整间隔（最小 0.2 秒），`--no-photos` 禁用。磁盘写入使用独立线程和有界队列，繁忙时丢弃采集请求；照片写入失败或可用空间低于 256 MiB 时停用本次拍照并报告 PHOTO_WARNING，车辆控制不依赖照片写入成功。正常退出先停止控制再等待照片写入；突然断电不能保证最后文件完整。照片不上传 GitHub。

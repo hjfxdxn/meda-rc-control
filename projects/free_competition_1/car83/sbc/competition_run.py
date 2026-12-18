@@ -1,5 +1,8 @@
 """Real-car test runner with independent serial service and sign-only traffic rules."""
 import argparse
+import math
+from drive_photos import RacePhotos
+import signal
 from pathlib import Path
 from time import monotonic
 import cv2
@@ -31,9 +34,23 @@ def main():
     parser.add_argument('--wheelbase',type=float,default=.26)
     parser.add_argument('--lookahead',type=float,default=.60)
     parser.add_argument('--output',type=Path,default=Path('snapshots/competition'))
+    parser.add_argument('--finish-forks',type=int,default=2,help='Completed forks before a terminal black bar is eligible')
+    parser.add_argument('--race-seconds',type=int,default=600)
+    parser.add_argument('--unified',action='store_true',help='Require car3 handshake for bounded two-speed line control')
+    parser.add_argument('--photo-interval',type=float,default=1.)
+    parser.add_argument('--no-photos',action='store_true')
     args=parser.parse_args()
+    if not math.isfinite(args.photo_interval) or args.photo_interval<.2:
+        parser.error('Photo interval must be at least 0.2 seconds')
+    if args.finish_forks<1 or not 1<=args.race_seconds<=600:
+        parser.error('Invalid fork count or race deadline')
+    def terminate(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM,terminate)
     if args.drive != bool(args.serial_port):
         parser.error('--drive and --serial-port must be used together')
+    if args.manual_arm and args.headless:
+        parser.error('Manual arming requires a window')
     if args.manual_arm and args.arm:
         parser.error('--manual-arm and --arm conflict')
     configure(args.camera_height,args.camera_pitch_deg,args.camera_focal,args.wheelbase,args.lookahead)
@@ -47,8 +64,11 @@ def main():
     camera.set(cv2.CAP_PROP_FRAME_WIDTH,640)
     camera.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
     session=None
+    photos=None
     simulation=False
     halt_reason=None
+    started=None
+    finish_hits=0
     last_log=0
     title='Car 83 | Auto sound calibration | Space: stop | R: reset | A: manual arm | Q: quit'
     try:
@@ -57,9 +77,12 @@ def main():
             raise RuntimeError('Camera did not return a frame')
         detector.detect(frame)
         if args.drive:
+            if not args.no_photos:
+                photos=RacePhotos(args.output/'photos',args.photo_interval)
+                print('PHOTO_DIRECTORY',photos.writer.path,flush=True)
             session=SerialSession(UsbSerial(args.serial_port),auto_arm=not args.manual_arm,
                                   status_path=args.output/'live_status.json',
-                                  transport_factory=lambda: UsbSerial(args.serial_port)).start()
+                                  unified=args.unified,transport_factory=lambda: UsbSerial(args.serial_port)).start()
         if not args.headless:
             cv2.namedWindow(title,cv2.WINDOW_NORMAL)
         while True:
@@ -67,22 +90,42 @@ def main():
             ok,frame=camera.read()
             if not ok:
                 raise RuntimeError('Camera stopped returning frames')
+            captured=monotonic()
+            raw_frame=frame
             if frame.shape[:2]!=(480,640):
                 frame=cv2.resize(frame,(640,480))
             detections=detector.detect(frame)
             now=monotonic()
             state=session.snapshot(now) if session else None
-            policy.observe_signs(detections,now)
+            running=bool(simulation or (state and state['phase']=='RUNNING' and state['fresh'] and state['uno_state']=='RUNNING'))
+            if running and started is None:
+                started=now
+                finish_hits=0
+                race=RaceState(legacy_finish=False)
+                policy=policy_factory()
+            if running:
+                policy.observe_signs(detections,now)
             policy.preferred=race.active or race.pending
             observation={}
-            marked,_,request=analyze_request(frame,0,race,detections,
+            marked,_,request=analyze_request(frame,0,race if running else RaceState(preview=True),detections,
                 observation=observation,direction_policy=policy.direction)
             draw_detections(marked,detections)
-            running=simulation or (state and state['phase']=='RUNNING' and state['fresh'])
+            if running:
+                observation['motion_confirmed']=bool(simulation or state['uno']['d6']>1515)
+                if now-started>=args.race_seconds:
+                    race.halt='TIME_LIMIT'
+                finish_hits=(finish_hits+1 if race.completed>=args.finish_forks and
+                             observation.get('terminal_bar') else 0)
+                if finish_hits>=2:
+                    race.halt='FINISH_BAR'
+                if monotonic()-began>.25:
+                    race.halt='VISION_TIMEOUT'
             steer=drive=0
             reason=halt_reason or (state['phase'] if state else 'CAMERA_ONLY: F simulates start')
             if running and not halt_reason:
                 steer,drive,reason=policy.step(observation,request,now)
+                if finish_hits:
+                    steer,drive,reason=0,0,'CHECK_FINISH'
                 if race.halt or policy.halt:
                     halt_reason=race.halt or policy.halt
                     steer=drive=0
@@ -95,7 +138,9 @@ def main():
             if halt_reason:
                 steer=drive=0
             if session:
-                session.publish(steer,drive)
+                if not args.unified:
+                    drive=min(1,drive)
+                session.publish(steer,drive,captured)
             status=f'{reason} | steer={steer} deg | drive={drive} | stops={policy.stop_count}'
             lines=[(48,status),(102,policy.sign_status)]
             telemetry_text=''
@@ -115,6 +160,13 @@ def main():
             for y,text in lines:
                 cv2.putText(marked,text,(6,y),cv2.FONT_HERSHEY_SIMPLEX,.43,(0,0,0),3)
                 cv2.putText(marked,text,(6,y),cv2.FONT_HERSHEY_SIMPLEX,.43,(0,220,255),1)
+            if photos:
+                photos.update(now,raw_frame,marked,{
+                    'frame_read_started_monotonic_s':began,'reason':reason,
+                    'requested_steer_deg':steer,'requested_drive_level':drive,
+                    'serial':state,'route':request[1],'stop_count':policy.stop_count,
+                    'model':str(args.yolo_model),'analysis_size':[640,480]},
+                    running=running,moving=drive>0,terminal=bool(halt_reason))
             if now-last_log>=1:
                 print(status+' | '+telemetry_text,flush=True)
                 last_log=now
@@ -131,28 +183,37 @@ def main():
                 simulation=False
                 if session:
                     session.stop()
+                    if photos:photos.finish("OPERATOR_STOP")
             if key in (ord('r'),ord('R')):
                 policy,race=policy_factory(),RaceState(legacy_finish=False)
+                started=None
                 halt_reason=None
                 simulation=False
                 if session:
-                    session.reset(auto_arm=not args.manual_arm)
+                    session.reset(auto_arm=False)
+                    if photos:photos.reset()
             if key in (ord('a'),ord('A')) and session:
                 session.arm()
             if key in (ord('f'),ord('F')) and not session:
                 policy,race=policy_factory(),RaceState(legacy_finish=False)
+                started=None
                 halt_reason=None
                 simulation=True
-            if key in (ord('s'),ord('S')):
+            if session and photos and photos.active and key in (ord('s'),ord('S')):
+                photos.writer.submit(raw_frame,marked,{'kind':'manual','reason':reason,'serial':state})
+            if not session and key in (ord('s'),ord('S')):
                 args.output.mkdir(parents=True,exist_ok=True)
                 cv2.imwrite(str(args.output/'camera.jpg'),frame)
                 cv2.imwrite(str(args.output/'competition.jpg'),marked)
     except KeyboardInterrupt:
         print('Operator interrupted; stopping and closing devices.',flush=True)
     finally:
-        if session:
-            session.close()
-        camera.release()
+        try:
+            if session:
+                session.close()
+        finally:
+            if photos:print('PHOTO_CAPTURE_SUMMARY',photos.close(),flush=True)
+            camera.release()
         if not args.headless:
             cv2.destroyAllWindows()
 

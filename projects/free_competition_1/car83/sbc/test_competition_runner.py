@@ -1,5 +1,8 @@
 """Exercise the full headless runner with a simulated UNO and camera."""
 import contextlib
+import tempfile
+import json
+from pathlib import Path
 import io
 import unittest
 import time
@@ -61,26 +64,46 @@ class Link:
 
 
 class RunnerTests(unittest.TestCase):
-    def run_case(self, disconnect):
+    def run_case(self, disconnect, unified=False):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
         link = Link(disconnect)
+        if unified:
+            original_read=link.read_available
+            def report():
+                raw=original_read()
+                if not raw:
+                    return raw
+                return packet(f'car3,{link.uptime},{link.seq},{link.state},20,5,13,1822,1515')
+            link.read_available=report
         with patch.object(competition_run.cv2, 'VideoCapture', return_value=Camera()), \
              patch.object(competition_run, 'UsbSerial', return_value=link), \
              patch.object(competition_run, 'YoloSigns') as detector, \
              patch('sys.argv', ['competition_run.py', '--headless', '--drive',
-                                '--serial-port', 'FAKE', '--yolo-model', 'FAKE.pt']), \
+                                '--output',tmp.name,'--serial-port', 'FAKE', '--yolo-model', 'FAKE.pt']+(['--unified'] if unified else [])), \
              contextlib.redirect_stdout(io.StringIO()):
             detector.return_value.detect.return_value = []
             with self.assertRaisesRegex(RuntimeError, 'Camera stopped'):
                 competition_run.main()
         self.assertTrue(link.closed)
+        folder,=list((Path(tmp.name)/'photos').glob('session_*'))
+        records=[json.loads(line) for line in (folder/'frames.jsonl').read_text().splitlines()]
+        self.assertEqual(records[0]['metadata']['kind'],'sound_start')
+        self.assertEqual(records[-1]['metadata']['kind'],'stop_transition')
+        self.assertTrue(all((folder/r[key]).exists()
+                            for r in records for key in ['raw_image','preview_image']))
         parts = [frame.decode().split(',') for frame in link.frames]
         self.assertEqual(parts[0][2], 'reset')
         self.assertEqual(parts[-1][2], 'stop')
         arm_index = next(i for i, fields in enumerate(parts) if fields[2] == 'arm')
-        moving = [i for i, fields in enumerate(parts) if fields[2] == 'run' and fields[4] == '2']
+        moving = [i for i, fields in enumerate(parts) if fields[2] == 'run' and fields[4] == ('2' if unified else '1')]
         self.assertTrue(moving)
         self.assertGreater(min(moving), arm_index)
         return parts
+
+    def test_unified_handshake(self):
+        parts=self.run_case(False,True)
+        self.assertTrue(all(p[0]=='v3' for p in parts))
 
     def test_sound_handshake_and_camera_failure_stop(self):
         self.run_case(False)

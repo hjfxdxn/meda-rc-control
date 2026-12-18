@@ -73,6 +73,7 @@ class SignPassControl(RouteControl):
             raise ValueError('Pass delay must be between 0 and 3 seconds')
         self.stop_pass=Passage(pass_seconds)
         self.slow_pass=Passage(pass_seconds)
+        self.slow_passages=0
         self.previous_drive=0
         self.signal_served=False
         self.signal_absent=None
@@ -82,7 +83,7 @@ class SignPassControl(RouteControl):
         # Retain route/no-entry logic while excluding all former colored-line events.
         clean=dict(observation,markings=[])
         steer,drive,reason=super().step(clean,request,now)
-        moving=self.previous_drive>0 and request[1] in ('follow','left','right')
+        moving=self.previous_drive>0 and observation.get('motion_confirmed',True) and request[1] in ('follow','left','right')
         shape=observation.get('shape',(480,640))
         stops=[d for d in self.detections if d.label=='stop']
         slows=[d for d in self.detections if d.label=='slow']
@@ -93,8 +94,12 @@ class SignPassControl(RouteControl):
             if self.hold!='SIGNAL':
                 self.hold='STOP_SIGN'
                 self.hold_until=now+self.hold_seconds
+        # Enter as soon as the first near sign is stable. Never speed up on a lost exit.
+        if self.slow_pass.near and not self.slow_pass.served:
+            self.slow=True
         if slow_event:
-            self.slow=not self.slow
+            self.slow_passages+=1
+            self.slow=self.slow_passages!=2
         signals=[d for d in self.detections if d.label in ('traffic_red','traffic_green')]
         if signals:
             self.signal_absent=None

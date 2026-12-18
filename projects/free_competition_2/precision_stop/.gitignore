@@ -47,3 +47,6 @@ phone_8462/
 
 autotrim_deploy_manifest.json
 photos_deploy_manifest.json
+
+finish_profile*.json
+finish_measurements*.csv

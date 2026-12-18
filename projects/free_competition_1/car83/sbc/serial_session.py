@@ -8,7 +8,8 @@ from competition_control import Telemetry, STATES, encode_command
 
 
 class SerialSession:
-    def __init__(self, transport, auto_arm=True, status_path=None, transport_factory=None):
+    def __init__(self, transport, auto_arm=True, status_path=None, transport_factory=None, unified=False):
+        self.unified=unified
         self.transport=transport
         self.transport_factory=transport_factory
         self.transport_failed=False
@@ -18,7 +19,7 @@ class SerialSession:
         self.raw_buffer=b''
         self.auto_arm=auto_arm
         self.status_path=Path(status_path) if status_path else None
-        self.telemetry=Telemetry()
+        self.telemetry=Telemetry(unified=self.unified)
         self.lock=threading.RLock()
         self.closed=threading.Event()
         self.phase='RESETTING'
@@ -38,7 +39,7 @@ class SerialSession:
         return self
 
     def publish(self, steer, drive, now=None):
-        if not -25<=steer<=25 or drive not in (0,1,2):
+        if not -25<=steer<=25 or drive not in (-2,-1,0,1,2):
             raise ValueError('Invalid actuator request')
         with self.lock:
             self.motion=(steer,drive)
@@ -62,7 +63,7 @@ class SerialSession:
             self.error=None
             self.auto_arm=False if recovering else auto_arm
             self.handshake_started=None
-            self.telemetry=Telemetry()
+            self.telemetry=Telemetry(unified=self.unified)
             self.raw_buffer=b''
             self.reset_sequence=None
             self.motion=(0,0)
@@ -116,7 +117,7 @@ class SerialSession:
                 elif now-self.handshake_started>=5:
                     self.phase='FAULT'
                     self.auto_arm=False
-                    self.error='HANDSHAKE_TIMEOUT: no matching v2 RESET acknowledgement within 5 seconds'
+                    self.error='HANDSHAKE_TIMEOUT: no matching RESET acknowledgement within 5 seconds'
             if self.phase in ('ARMING','RUNNING'):
                 if not fresh or self.telemetry.rebooted or t['state'] in (4,5):
                     self.phase='FAULT'
@@ -129,6 +130,11 @@ class SerialSession:
             if self.phase=='DISARMED' and self.auto_arm and fresh and t['state']==0:
                 self.phase='ARMING'
                 self.arm_sent=now
+            if self.phase=='RUNNING' and self.motion_time!=float('-inf') and now-self.motion_time>.25:
+                self.phase='FAULT'
+                self.auto_arm=False
+                self.error='VISION_TIMEOUT: reset and arm required'
+                self.next_send=0
             if now<self.next_send:
                 return
             steer=drive=0
@@ -145,7 +151,7 @@ class SerialSession:
                 # An old nonzero command is never replayed as a heartbeat.
                 if self.phase=='RUNNING' and now-self.motion_time<=.25:
                     steer,drive=self.motion
-            self.transport.write(encode_command(seq,mode,steer,drive))
+            self.transport.write(encode_command(seq,mode,steer,drive,unified=self.unified))
             self.sequence=(seq+1)%65536
             self.next_send=now+.1
 
@@ -189,7 +195,7 @@ class SerialSession:
                     self.motion_time=float('-inf')
                     self.transport_failed=True
                     try:
-                        self.transport.write(encode_command(self.sequence,'stop'))
+                        self.transport.write(encode_command(self.sequence,'stop',unified=self.unified))
                     except Exception:
                         pass
         self._save_status(now)
@@ -205,7 +211,7 @@ class SerialSession:
                 self.error=str(exc)
         finally:
             try:
-                self.transport.write(encode_command(self.sequence,'stop'))
+                self.transport.write(encode_command(self.sequence,'stop',unified=self.unified))
             except OSError:
                 pass
             if self.status_path:
@@ -220,5 +226,5 @@ class SerialSession:
         if self.thread:
             self.thread.join(timeout=1)
         else:
-            self.transport.write(encode_command(self.sequence,'stop'))
+            self.transport.write(encode_command(self.sequence,'stop',unified=self.unified))
         self.transport.close()

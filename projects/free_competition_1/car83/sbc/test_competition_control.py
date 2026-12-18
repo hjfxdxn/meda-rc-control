@@ -21,6 +21,21 @@ FOLLOW = ('unknown', 'follow', -5, 0)
 
 
 class CompetitionTests(unittest.TestCase):
+    def test_signed_drive_and_extended_telemetry(self):
+        for drive in (-2, -1, 0, 1, 2):
+            self.assertEqual(encode_command(1, 'run', 0, drive), packet(f'v2,1,run,0,{drive}'))
+        for drive in (-3, 3):
+            with self.assertRaises(ValueError):
+                encode_command(1, 'run', 0, drive)
+        with self.assertRaises(ValueError):
+            encode_command(1, 'arm', 0, -1)
+        t = Telemetry()
+        t.feed(packet('car2,100,1,3,2,2,10,1822,2015'), 1)
+        self.assertTrue(t.fresh(1))
+        self.assertEqual(t.last['d6'], 2015)
+        t.feed(packet('car2,200,2,3,2,2,10,1822,2101'), 2)
+        self.assertEqual(t.last['d6'], 2015)
+
     def test_stop_then_resume_once(self):
         c = CompetitionControl()
         seen(c, ['stop'])

@@ -9,18 +9,21 @@ def packet(payload):
     return raw + f',{sum(raw) & 255:02x}\n'.encode('ascii')
 
 
-def encode_command(sequence, mode, steer=0, drive=0):
+def encode_command(sequence, mode, steer=0, drive=0, *, unified=False):
+    if unified and drive<0:
+        raise ValueError('Unified competition firmware is forward only')
     if mode not in ('idle', 'arm', 'run', 'stop', 'reset'):
         raise ValueError('Unknown command mode')
-    if not 0 <= sequence <= 65535 or not -25 <= steer <= 25 or drive not in (0, 1, 2):
+    if not 0 <= sequence <= 65535 or not -25 <= steer <= 25 or drive not in (-2, -1, 0, 1, 2):
         raise ValueError('Invalid command range')
     if mode != 'run' and (steer or drive):
         raise ValueError('Only RUN permits nonzero actuator requests')
-    return packet(f'v2,{sequence},{mode},{steer},{drive}')
+    return packet(('v3' if unified else 'v2')+f',{sequence},{mode},{steer},{drive}')
 
 
 class Telemetry:
-    def __init__(self):
+    def __init__(self, unified=False):
+        self.tag="car3" if unified else "car2"
         self.buffer = b''
         self.last = None
         self.received = float('-inf')
@@ -35,13 +38,13 @@ class Telemetry:
                 if len(checksum) != 2 or sum(raw) & 255 != int(checksum, 16):
                     continue
                 fields = raw.decode('ascii').split(',')
-                if len(fields) != 9 or fields[0] != 'car2':
+                if len(fields) != 9 or fields[0] != self.tag:
                     continue
                 values = [int(v) for v in fields[1:]]
                 uptime, seq, state, rms, baseline, threshold, d5, d6 = values
                 if not (0 <= uptime <= 0xffffffff and 0 <= seq <= 65535 and 0 <= state < 6
                         and all(0 <= v <= 10000 for v in (rms, baseline, threshold))
-                        and 1000 <= d5 <= 2000 and 1000 <= d6 <= 2000):
+                        and 1000 <= d5 <= 2000 and (d6 in (1515,1615,1665) if self.tag=="car3" else 1000 <= d6 <= 2100)):
                     continue
                 if self.last and uptime < self.last['uptime']:
                     self.rebooted = True

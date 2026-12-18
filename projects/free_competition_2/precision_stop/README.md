@@ -1,5 +1,7 @@
 # Competition 2: pillar detection and precision-stopping prototype
 
+[2026-12-18 unified firmware, revised host limits and calibration guide](../../car83_unified/README.md). Use this guide for the new controller. Earlier deployment notes describe the separate firmware.
+
 Updated 2026-12-11; includes the 2026-12-04 baseline and subsequent supervised tests and training experiments. This project is separate
 from competition 1. It is not a completed autonomous competition controller.
 
